@@ -1,6 +1,6 @@
 # RoshCut architecture
 
-**Reading guide** · [Model adapters](providers.md) · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
+**Reading guide** · [Director guide](director.md) · [Model adapters](providers.md) · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
 
 An editor needs to decide **what should happen** and **how to produce the frames and sound**. RoshCut records the first part in a versioned Edit Plan. The renderer owns the second part. A human, a deterministic rule, and a multimodal model can all propose the same plan.
 
@@ -8,7 +8,7 @@ A typical example is a tutorial where the speaker turns off Wi-Fi. A viewer need
 
 ## What runs today
 
-The four commands share a normalized 30 fps source clock. **The integration from inspected actions to rendered frames is still planned.**
+The five commands share a normalized 30 fps source clock. **The integration from inspected actions to rendered frames is still planned.**
 
 ```mermaid
 flowchart TD
@@ -48,11 +48,18 @@ flowchart TD
         Adapter --> Bind[Check choices and bind host coordinates]
         Bind --> P
     end
+    subgraph DirectorJob["Phase 2.4 · Director"]
+        Report --> Catalog[Build evidence catalog and required masks]
+        Catalog --> Loop[Budgeted requests and corrections]
+        Brief[Operator brief] --> Loop
+        Loop -->|Accepted draft| P
+        Loop --> Trace[Private director.json]
+    end
 ```
 
 | Responsibility | Code today | Output or boundary |
 | --- | --- | --- |
-| Local orchestration | [cli.py](../roshcut/cli.py) | Selects edit, plan, analyze or provider commands |
+| Local orchestration | [cli.py](../roshcut/cli.py) | Routes edit, plan, analyze, provider and director commands |
 | Decode, filter and encode | [media.py](../roshcut/media.py) | FFmpeg subprocesses, 48 kHz mono audio, H.264 and AAC |
 | Word timestamps and Persian text | [captions.py](../roshcut/captions.py) | Faster-Whisper or reviewed JSON, Pillow + RAQM, SRT |
 | Shared clock | [timeline.py](../roshcut/timeline.py) | Kept spans, remapped words, PCM cuts with fades |
@@ -67,16 +74,19 @@ flowchart TD
 | Evidence selection | [evidence.py](../roshcut/ai/evidence.py) | A sample, up to eight regions, an interval and an optional operator-supplied image |
 | Provider dispatch and plan binding | [providers](../roshcut/ai/providers/__init__.py) | Host-controlled mapping from choices to Edit Plan 1.0, local validation and measurements |
 | HTTP boundary | [chat.py](../roshcut/ai/providers/chat.py) | One local or hosted Chat Completions exchange with explicit permissions and limits |
+| Director evidence | [tools.py](../roshcut/ai/tools.py) | Typed report projection, protected intervals, mask envelopes and optional actions |
+| Director loop | [director.py](../roshcut/ai/director.py) | Dynamic choice schema, bounded evidence requests, whole-plan validation and corrections |
+| Director output | [director_cli.py](../roshcut/ai/director_cli.py) | Private trace on a normal stop, validated plan and inspection on success |
 
 Phase 1 uses the first audio track, derives the frame count from PCM length and normalizes video to 30 fps. It protects timestamped words while shortening silence. When captions are disabled, the silence detector has no word boundaries. Phase 1 can alternate zoom levels after cuts and center-crop a talking head. A screen recording with a corner webcam needs a separate layout.
 
 ### How observations become decisions
 
-A screen change records a time and sometimes a rectangle. A repeated corner face suggests where to look for a camera. OCR can flag a row near a network control. These observations may coincide with a word in the transcript. A human checks the source, chooses an interval and decides whether to request suggestions for one sampled frame. The adapter can propose blurs and highlights. A human must still verify that the mask covers every affected frame and decide whether a zoom helps. The [analysis report](analysis.md#read-the-report) can inform an authored plan. It has no execution privileges.
+A screen change records a time and sometimes a rectangle. A repeated corner face suggests where to look for a camera. OCR can flag a row near a network control. These observations may coincide with a word in the transcript. The one-shot adapter takes an operator-selected interval and can suggest blurs or highlights. The Director can instead consider several measured intervals from one report and ask for evidence before choosing actions. A human must still verify that the mask covers every affected frame and decide whether a zoom helps. The [analysis report](analysis.md#read-the-report) can inform an authored plan. It has no execution privileges.
 
 The analyzer uses local files, FFprobe, FFmpeg and optionally Tesseract. Raw images travel to Tesseract over a local pipe. Model loading is optional and uses an existing local directory for this command. The first implementation keeps sample IDs and scores to support review. Continuous tracking, click classification and automatic redaction remain future work. [Decision 004](decisions/004-local-analysis.md) explains the sampling and privacy trade-offs.
 
-### Model request boundary
+### Single-request model boundary
 
 ```mermaid
 flowchart LR
@@ -100,6 +110,38 @@ flowchart LR
 ```
 
 Only the operator can supply an image path. The selector ignores all paths and recognized strings in the report. The host generates a strict schema with one field per observed region. An adapter may suggest a blur, highlight or skip according to region type. The host supplies the logical source ID, timing, coordinates and action IDs. The model has no file or tool access through this interface. A skipped privacy candidate appears in the run metrics. See [decision 005](decisions/005-provider-boundary.md) for the reasoning and the [provider guide](providers.md) for limits and measured behavior.
+
+### Director loop and trust boundary
+
+The Director uses the same provider transports with a separate protocol, `director-v1`. Its tools select data from an in-memory catalog. The host can always inspect the entire local report. The model sees the brief and a numerical overview first, followed by only the tool results it requested. The single-request adapter's image option is unavailable in this loop.
+
+```mermaid
+flowchart TD
+    Input[Local analysis report] --> Project[Validate numeric observations]
+    Project --> Masks[Required privacy masks]
+    Project --> Catalog[Screen, audio and camera options]
+    Catalog --> Budget{Call budget remaining?}
+    Budget -->|No| Hold[Trace only and human review]
+    Budget -->|Yes| Turn[Mock, loopback or approved hosted request]
+    Turn -->|Failure or review| Hold
+    Turn -->|Tool request| Tool{Unused and allowed?}
+    Tool -->|Yes| Observe[Add selected numeric evidence]
+    Observe --> Budget
+    Tool -->|No| Fix
+    Turn -->|Ready to draft| Schema[Constrain the next reply to disclosed options]
+    Schema --> Budget
+    Turn -->|Choices| Bind[Bind intervals, layout and actions]
+    Masks --> Bind
+    Bind --> Validate{Edit Plan valid?}
+    Validate -->|Yes| Write[Private draft, inspection and trace]
+    Validate -->|No| Fix{Correction available?}
+    Turn -->|Malformed decision| Fix
+    Fix -->|No| Hold
+    Fix -->|Yes| Code[Return a safe error code]
+    Code --> Budget
+```
+
+For example, the [synthetic report](../examples/director/desktop.json) contains two nearby changes. Zooming on both produces overlapping actions. The host rejects that draft, gives the provider a bounded chance to revise it and writes only a validated result. The host retains masks even when the provider skips all optional edits. The [Director guide](director.md) documents exact bounds, file formats and stop reasons. [Decision 006](decisions/006-director-loop.md) records the trade-offs.
 
 ## Target architecture
 
@@ -169,10 +211,11 @@ A blur radius alone cannot establish that a name is unreadable. Check frames bef
 | Artifact | Clock | Producer | Consumer |
 | --- | --- | --- | --- |
 | `words.json` | Original seconds | ASR or human correction | Captions, silence protection and optional analysis alignment |
-| `analysis.json` and optional PNGs | Original frames | Local analyzer | Human review and explicit selection for the provider command |
+| `analysis.json` and optional PNGs | Original frames | Local analyzer | Human review, one-shot selection and numeric Director inputs |
 | `timeline.json` | Original and edited frames | Phase 1 | Importer or human review |
-| `*.plan.json` | Original frames | Author, adapter host or future Director | Strict validator |
+| `*.plan.json` | Original frames | Author, adapter host or Director | Strict validator |
 | Inspection JSON | Both frame spaces | Scheduler | Debugging and comparison |
+| `director.json` | Original frames and request sequence | Director host | Private review of tool use, limits, rejections and accepted choices |
 | `captions.srt` | Edited milliseconds | Caption grouper | Subtitle player |
 | Review findings and revision history | Action IDs plus output frames | Future reviewer | Operator and Director |
 
@@ -180,12 +223,11 @@ The source ID is a logical identifier. Future job storage must bind it to a reco
 
 ### Proposed modules
 
-The Phase 1 files, `planning/`, `vision/`, evidence selection and `ai/providers/` ship today. Add the following modules with their first working behavior.
+The Phase 1 files, `planning/`, `vision/`, model adapters and the first Director loop ship today. Add the following modules with their first working behavior.
 
 | Proposed module | Responsibility |
 | --- | --- |
 | `tools/` | Typed frame, audio, transcript and preview operations with host-enforced limits |
-| `ai/director.py`, `ai/agent.py` | Decisions, bounded tool loop, proposal history |
 | `ai/reviewer.py`, `ai/memory.py` | Review findings and opt-in editing preferences |
 | `planning/executor.py` | Schedule to renderer translation and capability checks |
 | `templates/`, `prompts/` | Versioned tutorial, talking-head and podcast defaults, Director and reviewer instructions |

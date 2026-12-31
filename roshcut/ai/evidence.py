@@ -71,11 +71,16 @@ def _reviewed_image(path, source):
         return _thumbnail(image)
 
 
-def select(path: Path, frame: int, stop: int, *, start=None, image=None) -> Evidence:
-    """Ignore file references, transcript strings, OCR values and free text in the report."""
+def load_analysis(path: Path):
     report = decode_json(_read(path, MAX_REPORT), limit=MAX_REPORT)
     if report["version"] != "1.0":
         raise ValueError("Unsupported analysis version")
+    return report
+
+
+def select(path: Path, frame: int, stop: int, *, start=None, image=None) -> Evidence:
+    """Ignore file references, transcript strings, OCR values and free text in the report."""
+    report = load_analysis(path)
     source = Source.model_validate(report["source"])
     start = frame if start is None else start
     if not 0 <= start <= frame < stop <= source.frames:

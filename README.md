@@ -6,18 +6,19 @@ RoshCut runs locally on your CPU using [faster-whisper](https://github.com/SYSTR
 
 ## Architecture and editing plans
 
-Start with the **[architecture guide](docs/architecture.md)** for diagrams of the current pipeline and the proposed AI Director. The [Director walkthrough](docs/ai-director.md) follows an offline software demo from evidence gathering to privacy review.
+Start with the **[architecture guide](docs/architecture.md)** for diagrams of the current pipeline and the planned rendering workflow. The [Director guide](docs/director.md) follows a screen tutorial from measured observations to a validated draft.
 
 | Read or try | Purpose |
 | --- | --- |
 | [Edit Plan 1.0](docs/edit-plan.md) · [JSON Schema](schemas/edit-plan-v1.json) | Understand the eight editing commands, coordinates and validation rules. |
 | [Local video analysis](docs/analysis.md) | Find screen changes, camera positions, possible private text and quiet intervals. |
 | [Model adapters](docs/providers.md) | Compare a deterministic mock, a local vision model and the opt-in OpenAI adapter. |
+| [AI Director](docs/director.md) · [Synthetic report](examples/director/desktop.json) | Request evidence, propose several actions, correct conflicts and inspect a draft. |
 | [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
 | [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
 | [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
 
-Phase 2 supports plan validation, local media analysis and single-request model suggestions for selected regions. The video command still uses the Phase 1 renderer. Applying a plan to video remains future work.
+Phase 2 supports local media analysis, single-request region suggestions and bounded multi-step editing proposals. The video command still uses the Phase 1 renderer. Applying a plan to video remains future work.
 
 ## Install on Ubuntu or Debian
 
@@ -73,6 +74,17 @@ roshcut plan inspect sample.plan.json
 ```
 
 See the [provider guide](docs/providers.md) for a local llama.cpp experiment, the opt-in hosted adapter and how to preview the exact observations selected from an analysis report. Real images require explicit selection. Review every proposed interval against the original.
+
+## Build a Director draft
+
+Try the included ten-second desktop example with the deterministic offline provider.
+
+```bash
+roshcut director examples/director/desktop.json -o tutorial.roshcut
+roshcut plan inspect tutorial.roshcut/draft.plan.json
+```
+
+Open `tutorial.roshcut/director.json` to see which tools ran and why the host stopped. Use `--preview` to inspect possible evidence without contacting any provider. See the [Director guide](docs/director.md) for a local model, an explicit hosted budget and human review requirements.
 
 ## Preview a clip
 

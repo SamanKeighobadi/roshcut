@@ -11,3 +11,4 @@ A decision record preserves the reason for a design choice when the implementati
 | [003](003-provider-and-review.md) | Proposed | Limit provider access, review revisions and verify privacy at export. |
 | [004](004-local-analysis.md) | Accepted | Gather bounded local observations and separate them from editing decisions. |
 | [005](005-provider-boundary.md) | Accepted | Restrict model replies to choices for selected regions and validate the resulting draft locally. |
+| [006](006-director-loop.md) | Accepted | Control evidence disclosure, mandatory masks and correction budgets in the Director host. |

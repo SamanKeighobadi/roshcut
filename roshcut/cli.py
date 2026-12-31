@@ -15,7 +15,7 @@ from .timeline import FPS, RATE, cut_pcm, plan, remap
 def parse(argv):
     p = argparse.ArgumentParser(
         description="Edit a short Persian talking-head clip locally.",
-        epilog="See also roshcut plan --help, roshcut analyze --help and roshcut provider --help.",
+        epilog="See also roshcut plan, analyze, provider and director. Use --help for each command.",
     )
     p.add_argument("input", type=Path)
     p.add_argument(
@@ -109,6 +109,10 @@ def edit(args):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "director":
+        from .ai.director_cli import main as director_main
+
+        return director_main(argv[1:])
     if argv and argv[0] == "provider":
         from .ai.cli import main as provider_main
 

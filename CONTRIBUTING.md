@@ -29,6 +29,8 @@ For analysis changes, install English Tesseract data and confirm the [synthetic 
 
 For adapter changes, run `pytest -q tests/test_providers.py` and the [offline round trip](docs/providers.md#try-a-complete-offline-round-trip). Use simulated HTTP responses in CI. Test both successful and malformed responses, explicit transfer permissions, request size, cleanup and absence of provider fallback. Document any live measurements separately from simulated results.
 
+For Director changes, run the [offline example](docs/director.md#run-the-offline-example) and `pytest -q tests/test_director.py`. Check the moving mask between observations, correction of overlapping zooms and a budget stop without a draft. Treat raw model replies, private briefs and input paths as sensitive. Update the tool and prompt versions when their contracts change.
+
 For contract changes, edit the [Python models](roshcut/planning/schema.py) first, regenerate the schema and review the diff before running the tests.
 
 ```bash

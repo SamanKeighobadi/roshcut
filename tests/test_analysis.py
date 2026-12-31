@@ -323,3 +323,17 @@ def test_desktop_report_to_offline_draft(demo, tmp_path, monkeypatch):
     assert len(plan.actions) == 1 and plan.actions[0].type == "blur"
     assert plan.actions[0].target == plan.regions[0].id
     assert "demo@example.com" not in draft.read_text()
+
+
+def test_analyzer_report_can_drive_offline_director(demo, tmp_path):
+    from roshcut.planning import load_plan
+
+    directory = tmp_path / "source.roshcut"
+    analyze(demo, directory, budget=14, ocr="off")
+    dest = tmp_path / "draft.roshcut"
+    assert main(["director", str(directory / "analysis.json"), "-o", str(dest)]) == 0
+    plan = load_plan(dest / "draft.plan.json")
+    assert plan.source.frames == 60 and plan.layout.type == "screen_with_facecam"
+    assert all(a.type != "cut" for a in plan.actions)
+    trace = json.loads((dest / "director.json").read_text())
+    assert trace["review_required"] and not trace["overview"]["ocr_on_all_samples"]

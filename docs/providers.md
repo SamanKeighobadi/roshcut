@@ -93,7 +93,7 @@ The [host](../roshcut/ai/providers/__init__.py) rejects unknown or duplicate IDs
 | Network | Fixed HTTPS host for OpenAI or fixed loopback address for llama.cpp, 60-second socket timeout per blocking operation |
 | Response | 256 requested completion tokens, 64 KiB HTTP body, 4096 bytes of decision JSON |
 
-A socket timeout is not a total job deadline. Output tokens alone cannot cap input or image charges. Multi-step budgets belong to the future Director.
+A socket timeout is not a total job deadline. Output tokens alone cannot cap input or image charges. The separate [Director command](director.md#limits-corrections-and-stopping) sets call, tool and repair limits for multi-step runs.
 
 ## CPU experiment and remaining checks
 

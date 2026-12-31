@@ -37,8 +37,6 @@ CHOICES = {
 
 
 def build_request(evidence: Evidence, model: str, *, hosted: bool):
-    if not re.fullmatch(r"[a-zA-Z0-9._-]{1,80}", model):
-        raise ValueError("Use a short model ID or server alias")
     fields = {
         o.region.id: {"type": "string", "enum": CHOICES[o.kind]} for o in evidence.observations
     }
@@ -53,15 +51,22 @@ def build_request(evidence: Evidence, model: str, *, hosted: bool):
         url = "data:image/jpeg;base64," + base64.b64encode(evidence.image).decode("ascii")
         content.append({"type": "image_url", "image_url": {"url": url}})
     content.append({"type": "text", "text": json.dumps(evidence.summary(), separators=(",", ":"))})
+    return format_request(model, INSTRUCTION, content, "region_choices", schema, hosted=hosted)
+
+
+def format_request(model, instruction, content, name, schema, *, hosted):
+    """Use one transport envelope for region proposals and Director turns."""
+    if not re.fullmatch(r"[a-zA-Z0-9._-]{1,80}", model):
+        raise ValueError("Use a short model ID or server alias")
     body = {
         "model": model,
         "messages": [
-            {"role": "system", "content": INSTRUCTION},
+            {"role": "system", "content": instruction},
             {"role": "user", "content": content},
         ],
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": "region_choices", "strict": True, "schema": schema},
+            "json_schema": {"name": name, "strict": True, "schema": schema},
         },
         "stream": False,
     }

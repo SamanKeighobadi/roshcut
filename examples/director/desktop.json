@@ -1,0 +1,31 @@
+{
+  "version": "1.0",
+  "source": {"id": "desktop", "width": 960, "height": 540, "frames": 300, "fps": 30},
+  "samples": [
+    {"frame": 0, "ocr": {"privacy_candidates": []}},
+    {"frame": 93, "ocr": {"privacy_candidates": [
+      {"category": "email", "box": {"x": 600, "y": 260, "width": 210, "height": 30}}
+    ]}},
+    {"frame": 126, "ocr": {"privacy_candidates": [
+      {"category": "email", "box": {"x": 600, "y": 300, "width": 210, "height": 30}}
+    ]}},
+    {"frame": 299, "ocr": {"privacy_candidates": []}}
+  ],
+  "privacy": {"review_required": true, "candidate_frames": [93, 126], "coverage": "sampled"},
+  "events": [
+    {"kind": "local_change", "frame": 90, "box": {"x": 620, "y": 210, "width": 36, "height": 36}},
+    {"kind": "local_change", "frame": 122, "box": {"x": 655, "y": 230, "width": 50, "height": 50}},
+    {"kind": "scene", "frame": 150}
+  ],
+  "camera_candidates": [
+    {"observed_frames": [0, 93, 126, 299], "box": {"x": 780, "y": 370, "width": 150, "height": 150}}
+  ],
+  "audio": {
+    "words": [{"start_frame": 0, "end_frame": 20}, {"start_frame": 56, "end_frame": 70}],
+    "gaps": [
+      {"kind": "quiet", "start_frame": 20, "end_frame": 55},
+      {"kind": "quiet", "start_frame": 200, "end_frame": 240},
+      {"kind": "digital_silence", "start_frame": 205, "end_frame": 234}
+    ]
+  }
+}

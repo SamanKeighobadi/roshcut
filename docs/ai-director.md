@@ -1,8 +1,10 @@
-# How the AI Director should work
+# AI Director design
 
 [Architecture](architecture.md) · [Plan format](edit-plan.md) · [Delivery phases](roadmap.md)
 
-**Design proposal for Phases 2.4–2.7.** The [local analyzer](analysis.md) collects observations and the [model adapters](providers.md) can return region suggestions for a single operator-selected interval. The Director, continuous tracking, automatic redaction and the review loop remain proposed.
+**Implemented in Phase 2.4.** The [Director command](director.md) uses an operator brief and a local analysis report. It can request numeric observations about screen changes, pauses and a camera, propose a multi-action draft, correct a rejected choice and stop for review. The [architecture diagram](architecture.md#director-loop-and-trust-boundary) shows the process and data boundaries.
+
+**Future design.** The walkthrough below describes a larger workflow including new frame requests, language understanding, preview execution and review. The current Director does not see images, transcript content or OCR text. It cannot infer the speaker's intent from those sources.
 
 ## Where the intelligence comes from
 
@@ -10,7 +12,7 @@ The Director is a host program that gives a multimodal model a specific editing 
 
 The first screen-recording experiment required human-guided transcript corrections, layout choices, zoom coordinates and a privacy mask. Its custom composition is outside the stock Phase 1 CLI. This design makes those decisions explicit enough to inspect, test and eventually automate.
 
-## Worked example · Demonstrating offline operation
+## Proposed workflow · Demonstrating offline operation
 
 Use the [synthetic tutorial plan](../examples/plans/tutorial.json) to follow the decisions. It contains invented geometry and no original screenshots, network names or user recordings.
 
@@ -48,7 +50,7 @@ sequenceDiagram
 
 ## Tools and host policy
 
-Tool names below describe the proposed interface. The host resolves the job's source ID. Tools receive bounded measurements and identifiers, never arbitrary file paths, shell commands or network destinations.
+The current tools are `read_screen`, `analyze_audio` and `detect_faces`. They expose [limited numeric observations](director.md#how-evidence-is-selected). The table describes the wider proposed interface. The host resolves the job's source ID. Tools receive bounded measurements and identifiers, never arbitrary file paths, shell commands or network destinations.
 
 | Proposed operation | Evidence returned | Guardrail |
 | --- | --- | --- |
@@ -64,7 +66,7 @@ Tool names below describe the proposed interface. The host resolves the job's so
 
 ## Model contract and prompts
 
-Phase 2.3 currently uses `region-choice-v1` for one constrained reply. The host passes only selected observations and an optional explicitly supplied image. It constructs and validates the plan. There is no model-driven evidence request, general editing brief or retry loop in this version. The wider Director design follows.
+Phase 2.3 currently uses `region-choice-v1` for one constrained reply. The host passes only selected observations and an optional explicitly supplied image. It constructs and validates the plan. Phase 2.4 adds a separate `director-v1` protocol with a brief, typed tool choices and limited corrections. It forbids arbitrary operations and validates every draft locally. The wider Director design follows.
 
 The application should supply a versioned prompt, the allowed actions, schema constraints, source metadata, the user's explicit brief and only the evidence needed for a decision. A minimal Director instruction could read as follows.
 
@@ -76,7 +78,7 @@ For review, ask for findings with a plan revision, action ID, output frame range
 
 ## Providers and deployment choices
 
-The [adapter guide](providers.md) documents the implemented mock, local llama.cpp and opt-in OpenAI routes. OpenAI has simulated contract tests. Live billing and behavior are unverified. The table covers additional options for future evaluation.
+The [Director guide](director.md) describes the additional permission and call budget for a multi-step hosted run. The [adapter guide](providers.md) documents the implemented mock, local llama.cpp and opt-in OpenAI routes. OpenAI has simulated contract tests. Live billing and behavior are unverified. The table covers additional options for future evaluation.
 
 | Route | Best fit | Trade-offs |
 | --- | --- | --- |
