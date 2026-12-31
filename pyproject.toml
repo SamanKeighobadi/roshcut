@@ -17,7 +17,7 @@ dev = ["opencv-python-headless>=4.10,<5", "pytest>=8", "ruff>=0.9", "jsonschema>
 roshcut = "roshcut.cli:main"
 
 [tool.setuptools]
-packages = ["roshcut", "roshcut.planning", "roshcut.vision"]
+packages = ["roshcut", "roshcut.planning", "roshcut.vision", "roshcut.ai", "roshcut.ai.providers"]
 
 [tool.ruff]
 line-length = 100

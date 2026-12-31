@@ -12,11 +12,12 @@ Start with the **[architecture guide](docs/architecture.md)** for diagrams of th
 | --- | --- |
 | [Edit Plan 1.0](docs/edit-plan.md) · [JSON Schema](schemas/edit-plan-v1.json) | Understand the eight editing commands, coordinates and validation rules. |
 | [Local video analysis](docs/analysis.md) | Find screen changes, camera positions, possible private text and quiet intervals. |
+| [Model adapters](docs/providers.md) | Compare a deterministic mock, a local vision model and the opt-in OpenAI adapter. |
 | [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
 | [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
 | [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
 
-Phase 2.1 adds offline plan creation, validation and schedule inspection. Phase 2.2 adds a separate local analysis report. The existing video command still uses the Phase 1 renderer. Applying a plan to video and calling a multimodal model are future steps.
+Phase 2 supports plan validation, local media analysis and single-request model suggestions for selected regions. The video command still uses the Phase 1 renderer. Applying a plan to video remains future work.
 
 ## Install on Ubuntu or Debian
 
@@ -61,6 +62,17 @@ roshcut analyze clip.mp4 --ocr off --max-frames 16 -o review.roshcut
 ```
 
 Open `review.roshcut/analysis.json` for timestamped observations. The [analysis guide](docs/analysis.md) explains how to add English and Persian OCR and align existing words. The default report omits screenshots and recognized text. Review the original for sensitive data before sharing. Analysis leaves the video unchanged.
+
+## Try a model adapter offline
+
+Run the built-in desktop example after the base installation. A deterministic mock proposes a blur and returns an Edit Plan. This check uses no network, API key or model weights.
+
+```bash
+roshcut provider check -o sample.plan.json
+roshcut plan inspect sample.plan.json
+```
+
+See the [provider guide](docs/providers.md) for a local llama.cpp experiment, the opt-in hosted adapter and how to preview the exact observations selected from an analysis report. Real images require explicit selection. Review every proposed interval against the original.
 
 ## Preview a clip
 

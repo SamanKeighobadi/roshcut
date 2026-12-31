@@ -25,9 +25,12 @@ def _reject_constant(_):
     raise ValueError("non-finite number in JSON")
 
 
-def _decode(data: bytes):
-    if len(data) > MAX_BYTES:
-        raise ValueError("file exceeds the 2 MiB limit")
+def decode_json(data: bytes, *, limit=MAX_BYTES):
+    """Parse bounded, unambiguous JSON across local files and model replies."""
+    if len(data) > limit:
+        raise ValueError(
+            "file exceeds the 2 MiB limit" if limit == MAX_BYTES else "JSON size limit exceeded"
+        )
     try:
         return json.loads(
             data.decode("utf-8-sig"), object_pairs_hook=_unique, parse_constant=_reject_constant
@@ -43,7 +46,7 @@ def _read(path: Path):
 
 def parse_plan(data: str | bytes) -> EditPlan:
     raw = data.encode() if isinstance(data, str) else data
-    return EditPlan.model_validate(_decode(raw))
+    return EditPlan.model_validate(decode_json(raw))
 
 
 def load_plan(path: Path) -> EditPlan:
@@ -64,7 +67,7 @@ class _Timeline(Record):
 
 def from_timeline(source: Source, path: Path) -> EditPlan:
     """Recover explicit cuts from a Phase 1 timeline, including head and tail trims."""
-    timeline = _Timeline.model_validate(_decode(_read(path)))
+    timeline = _Timeline.model_validate(decode_json(_read(path)))
     cuts = []
     cursor = offset = 0
     for s in timeline.spans:

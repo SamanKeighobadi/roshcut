@@ -290,3 +290,36 @@ def test_decimal_word_boundaries(tmp_path, monkeypatch):
     result = audio.analyze_audio(tmp_path / "example.mp4", tmp_path, words, None, False)
     word = result["words"][0]
     assert (word["start_frame"], word["end_frame"]) == (123, 981)
+
+
+def test_desktop_report_to_offline_draft(demo, tmp_path, monkeypatch):
+    """Reuse the generated video and a known observation independently of OCR availability."""
+    from roshcut.planning import load_plan
+
+    label = Token("demo@example.com", 90, 130, 430, 42, 0.94)
+    monkeypatch.setattr("roshcut.vision.analyze.languages", lambda _: "eng")
+    monkeypatch.setattr("roshcut.vision.analyze.read_screen", lambda *_: ([label], (960, 540)))
+    out = tmp_path / "report"
+    analyze(demo, out, budget=14)
+    draft = tmp_path / "result.plan.json"
+    assert (
+        main(
+            [
+                "provider",
+                "propose",
+                str(out / "analysis.json"),
+                "--frame",
+                "8",
+                "--stop",
+                "15",
+                "-o",
+                str(draft),
+            ]
+        )
+        == 0
+    )
+    plan = load_plan(draft)
+    assert plan.source.frames == 60 and plan.source.width == 960
+    assert len(plan.actions) == 1 and plan.actions[0].type == "blur"
+    assert plan.actions[0].target == plan.regions[0].id
+    assert "demo@example.com" not in draft.read_text()

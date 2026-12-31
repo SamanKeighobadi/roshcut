@@ -2,7 +2,7 @@
 
 [Architecture](architecture.md) · [Decision 004](decisions/004-local-analysis.md) · [Edit Plan](edit-plan.md) · [Roadmap](roadmap.md)
 
-Phase 2.2 answers three questions about a recording. Where did the screen change? Where might the presenter and private text appear? What words or quiet intervals overlap those frames? The answer is a local `analysis.json` report. The editor still decides which actions belong in a plan.
+Phase 2.2 answers three questions about a recording. Where did the screen change? Where might the presenter and private text appear? What words or quiet intervals overlap those frames? The answer is a local `analysis.json` report. An operator can select a frame and an interval for a [model suggestion](providers.md#select-evidence-from-an-analysis-report). The editor still decides which actions belong in a plan.
 
 ## Run it
 

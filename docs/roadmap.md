@@ -8,11 +8,14 @@
 - **Phase 2.1 · Edit Plan 1.0.** Create plans, import Phase 1 cuts, validate the contract, export JSON Schema and inspect output timing. Run the two example plans without a media file, credentials or model downloads. The renderer does not yet consume a plan.
 - **Phase 2.2 · [Local analysis](analysis.md).** The CPU analyzer reports screen changes, sampled frames, camera estimates, optional OCR, privacy candidates, audio gaps and word timing. The synthetic desktop test covers rotation, a one-frame popup, a moving label and bounded sampling. Coverage remains partial. Human review is required.
 
+## In progress
+
+**Phase 2.3 · [Provider adapters](providers.md).** The mock, local llama.cpp and opt-in OpenAI adapters share one constrained decision format. The same synthetic fixture passed offline tests for all three routes, including simulated HTTP. A real CPU model also produced a validated draft. A live hosted check and a comparison across different scenes remain open.
+
 ## Planned stages
 
 | Phase | Deliverable | Evidence needed to call it complete |
 | --- | --- | --- |
-| 2.3 · Provider adapters | A common multimodal interface, mock provider, first hosted adapter and a local option | The same fixture passes local validation through each supported adapter. Offline jobs make no remote calls. Compare latency, cost and error rates. |
 | 2.4 · Director | Host-controlled tool calling and a candidate plan | A scripted provider requests more evidence, corrects an invalid proposal and stops on a budget limit. Screen text cannot change host policy. |
 | 2.5 · Execution | Render a validated plan using the shared timeline | Match event boundaries and output frame counts. Verify crop, facecam, masks, caption overrides, mutes and cue timing. Fail explicitly on unavailable features. |
 | 2.6 · Review | Bounded preview, revision and export checks | A deliberate privacy leak or clipped caption blocks automatic release. Recheck full-resolution masks after a revision. |
@@ -26,4 +29,4 @@ A later web editor could offer a timeline, manual caption correction, template s
 
 ## Next experiment
 
-Start Phase 2.3 with a mock provider and the synthetic desktop fixture. Give the adapter a minimal, explicitly selected observation set. Verify offline operation, reject malformed responses through the existing validator and measure request size. Establish the privacy boundary before enabling a hosted adapter. Continue comparing sample coverage against manually annotated layouts and keep personal recordings out of fixtures.
+Compare fresh synthetic scenes on the local model and, when authorized, the hosted adapter. Report latency, actual billing, invalid replies and missed privacy candidates separately. Keep personal recordings out of fixtures. For Phase 2.4, begin with a scripted provider that requests more evidence under a host budget, then attempts a correction after a validation error.
