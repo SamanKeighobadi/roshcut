@@ -10,11 +10,15 @@ from .timeline import FPS, RATE, SPF
 
 FF = ["ffmpeg", "-nostdin", "-v", "error", "-n"]
 PCM = ["-f", "s16le", "-ar", str(RATE), "-ac", "1"]
-ALIGN = ["-copyts", "-start_at_zero"]
+# Keep nested playlist references on local file protocols, including during probing.
+LOCAL_INPUT = ["-protocol_whitelist", "file"]
+ALIGN = ["-copyts", "-start_at_zero", *LOCAL_INPUT]
 
 
 def inspect(path):
-    probe = sp.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)])
+    probe = sp.check_output(
+        ["ffprobe", "-v", "error", *LOCAL_INPUT, "-show_streams", "-of", "json", str(path)]
+    )
     return json.loads(probe)["streams"]
 
 

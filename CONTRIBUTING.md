@@ -20,10 +20,12 @@ Follow the [installation instructions](README.md#install-on-ubuntu-or-debian), t
 python -m pip install -e '.[dev]'
 ruff format --check .
 ruff check .
-pytest -q
+pytest -q -rs
 roshcut plan validate examples/plans/tutorial.json
 roshcut plan inspect examples/plans/talking-head.json
 ```
+
+For analysis changes, install English Tesseract data and confirm the [synthetic desktop checks](docs/analysis.md#reproduce-the-checks) run without skips. Check default reports for raw content and confirm failed jobs leave no media behind.
 
 For contract changes, edit the [Python models](roshcut/planning/schema.py) first, regenerate the schema and review the diff before running the tests.
 

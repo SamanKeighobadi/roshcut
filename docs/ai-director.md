@@ -2,7 +2,7 @@
 
 [Architecture](architecture.md) · [Plan format](edit-plan.md) · [Delivery phases](roadmap.md)
 
-**Design proposal for Phases 2.2–2.7.** No model calls, remote uploads, face tracking, automatic redaction or review loop run in the current planning CLI.
+**Design proposal for Phases 2.3–2.7.** The [Phase 2.2 analyzer](analysis.md) already collects local observations. A human currently reads them. Model-driven editing decisions, remote uploads, continuous tracking, automatic redaction and the review loop remain proposed.
 
 ## Where the intelligence comes from
 
@@ -81,7 +81,7 @@ For review, ask for findings with a plan revision, action ID, output frame range
 | Local vision-language model such as Qwen-VL | Jobs requiring offline processing | Benchmark quantization, working memory, context length, image count and latency. |
 | Specialized training later | Repeated failure modes with reviewed examples | Requires permission to reuse examples, training resources and a held-out evaluation set. |
 
-Run extraction, OCR, tracking and rendering locally where possible. Faster-Whisper already provides word timing. Candidate analyzers include OpenCV for tracking, MediaPipe for face boxes and PaddleOCR for screen text. None is mandatory in the planning layer.
+Run extraction, OCR, tracking and rendering locally where possible. Faster-Whisper already provides word timing. The local analyzer uses OpenCV for face and screen measurements and optional Tesseract for OCR. Future experiments could compare MediaPipe or PaddleOCR against the same fixture. Plan validation requires none of these libraries.
 
 A CPU host with 8 vCPUs and 16 GiB RAM is a starting point for benchmarking one hosted-model job at a time. It is not a minimum or a throughput guarantee. Local inference needs a model-specific memory test. An 8–12 GiB GPU may fit a small quantized model, while larger models and longer contexts can require 24–48 GiB or more. Measure before buying hardware. Keep credentials in the runtime's secret store and separate user accounts and jobs.
 

@@ -11,11 +11,12 @@ Start with the **[architecture guide](docs/architecture.md)** for diagrams of th
 | Read or try | Purpose |
 | --- | --- |
 | [Edit Plan 1.0](docs/edit-plan.md) · [JSON Schema](schemas/edit-plan-v1.json) | Understand the eight editing commands, coordinates and validation rules. |
+| [Local video analysis](docs/analysis.md) | Find screen changes, camera positions, possible private text and quiet intervals. |
 | [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
 | [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
 | [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
 
-Phase 2.1 adds offline plan creation, validation and schedule inspection. The existing video command still uses the Phase 1 renderer. Applying a plan to video and calling a multimodal model are future steps.
+Phase 2.1 adds offline plan creation, validation and schedule inspection. Phase 2.2 adds a separate local analysis report. The existing video command still uses the Phase 1 renderer. Applying a plan to video and calling a multimodal model are future steps.
 
 ## Install on Ubuntu or Debian
 
@@ -49,6 +50,17 @@ roshcut plan inspect examples/plans/tutorial.json
 ```
 
 The example keeps 810 of 900 frames. Its Wi-Fi zoom starts at output frame 585, after a privacy mask begins at frame 570. See the [plan reference](docs/edit-plan.md) to create a plan or import cuts from a Phase 1 timeline.
+
+## Analyze a screen recording
+
+Install the optional analysis dependencies in the same environment. For a first run without OCR or speech recognition, use the following commands.
+
+```bash
+python -m pip install -e '.[vision]'
+roshcut analyze clip.mp4 --ocr off --max-frames 16 -o review.roshcut
+```
+
+Open `review.roshcut/analysis.json` for timestamped observations. The [analysis guide](docs/analysis.md) explains how to add English and Persian OCR and align existing words. The default report omits screenshots and recognized text. Review the original for sensitive data before sharing. Analysis leaves the video unchanged.
 
 ## Preview a clip
 
@@ -120,4 +132,4 @@ pytest -q
 ruff check .
 ```
 
-The tests run without downloading a speech model. They cover silence trimming, word timing, right-to-left highlighting, and audio/video synchronization in a generated test clip.
+The tests run without downloading a speech model. They cover silence trimming, word timing, right-to-left highlighting, and audio/video synchronization in a generated test clip. The analysis tests generate a synthetic desktop recording. Install Tesseract with English data to run the moving-label test.

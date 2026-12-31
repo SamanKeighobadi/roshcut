@@ -1,6 +1,6 @@
 # RoshCut architecture
 
-**Reading guide** · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
+**Reading guide** · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
 
 An editor needs to decide **what should happen** and **how to produce the frames and sound**. RoshCut records the first part in a versioned Edit Plan. The renderer owns the second part. A human, a deterministic rule, and a multimodal model can all propose the same plan.
 
@@ -8,7 +8,7 @@ A typical example is a tutorial where the speaker turns off Wi-Fi. A viewer need
 
 ## What runs today
 
-There are two entry points. They share the same 30 fps timeline representation. **The integration from inspected actions to rendered frames is still planned.**
+The three commands share a normalized 30 fps source clock. **The integration from inspected actions to rendered frames is still planned.**
 
 ```mermaid
 flowchart TD
@@ -31,11 +31,22 @@ flowchart TD
         C --> S[Derive kept spans and output events]
         S --> D[Inspection JSON]
     end
+    subgraph Analysis["Phase 2.2 · Local analysis"]
+        V --> Scan[Scan all frames at low resolution]
+        Scan --> Pick[Bounded sample selection]
+        Pick --> Vision[Face boxes and optional OCR]
+        V --> Sound[PCM gaps and optional word timing]
+        Scan --> Report[Private analysis.json]
+        Vision --> Report
+        Sound --> Report
+        Report --> Review[Human review]
+    end
+    Review -.->|Manual decisions| H
 ```
 
 | Responsibility | Code today | Output or boundary |
 | --- | --- | --- |
-| Local orchestration | [cli.py](../roshcut/cli.py) | Selects render or plan commands |
+| Local orchestration | [cli.py](../roshcut/cli.py) | Selects render, plan or analyze commands |
 | Decode, filter and encode | [media.py](../roshcut/media.py) | FFmpeg subprocesses, 48 kHz mono audio, H.264 and AAC |
 | Word timestamps and Persian text | [captions.py](../roshcut/captions.py) | Faster-Whisper or reviewed JSON, Pillow + RAQM, SRT |
 | Shared clock | [timeline.py](../roshcut/timeline.py) | Kept spans, remapped words, PCM cuts with fades |
@@ -43,8 +54,18 @@ flowchart TD
 | File boundary and timeline import | [io.py](../roshcut/planning/io.py) | Bounded JSON input and explicit cuts |
 | Schedule | [schedule.py](../roshcut/planning/schedule.py) | Output frames, active intervals, fully removed actions, review flag |
 | Planning CLI | [planning/cli.py](../roshcut/planning/cli.py) | Offline commands, no provider key or video required |
+| Analysis job | [analyze.py](../roshcut/vision/analyze.py) | Private report assembly, optional frame output and cleanup |
+| Sampling | [frames.py](../roshcut/vision/frames.py) | Oriented display coordinates, low-resolution changes and detailed frame selection |
+| Visual evidence | [faces.py](../roshcut/vision/faces.py), [screen.py](../roshcut/vision/screen.py) | OpenCV face and camera estimates, optional local Tesseract OCR and privacy candidates |
+| Sound evidence | [audio.py](../roshcut/vision/audio.py) | Quiet intervals, all-zero intervals and optional word timing |
 
 Phase 1 uses the first audio track, derives the frame count from PCM length and normalizes video to 30 fps. It protects timestamped words while shortening silence. When captions are disabled, the silence detector has no word boundaries. Phase 1 can alternate zoom levels after cuts and center-crop a talking head. A screen recording with a corner webcam needs a separate layout.
+
+### How observations become decisions
+
+A screen change records a time and sometimes a rectangle. A repeated corner face suggests where to look for a camera. OCR can flag a row near a network control. These observations may coincide with a word in the transcript. A human currently checks the source, decides whether a zoom helps and chooses a mask covering every affected frame. The [analysis report](analysis.md#read-the-report) can inform an authored plan. It has no execution privileges.
+
+The analyzer uses local files, FFprobe, FFmpeg and optionally Tesseract. Raw images travel to Tesseract over a local pipe. Model loading is optional and uses an existing local directory for this command. The first implementation keeps sample IDs and scores to support review. Continuous tracking, click classification and automatic redaction remain future work. [Decision 004](decisions/004-local-analysis.md) explains the sampling and privacy trade-offs.
 
 ## Target architecture
 
@@ -113,7 +134,8 @@ A blur radius alone cannot establish that a name is unreadable. Check frames bef
 
 | Artifact | Clock | Producer | Consumer |
 | --- | --- | --- | --- |
-| `words.json` | Original seconds | ASR or human correction | Captions and silence protection |
+| `words.json` | Original seconds | ASR or human correction | Captions, silence protection and optional analysis alignment |
+| `analysis.json` and optional PNGs | Original frames | Local analyzer | Human review today, future evidence tools |
 | `timeline.json` | Original and edited frames | Phase 1 | Importer or human review |
 | `*.plan.json` | Original frames | Author or future Director | Strict validator |
 | Inspection JSON | Both frame spaces | Scheduler | Debugging and comparison |
@@ -124,11 +146,10 @@ The source ID is a logical identifier. Future job storage must bind it to a reco
 
 ### Proposed modules
 
-Only `planning/` and the Phase 1 files in the first table ship today. Add the following modules with their first working behavior.
+The Phase 1 files, `planning/` and `vision/` ship today. Add the following modules with their first working behavior.
 
 | Proposed module | Responsibility |
 | --- | --- |
-| `vision/` | Scene detection, face and screen analysis, OCR, sensitive-region candidates |
 | `tools/` | Typed frame, audio, transcript and preview operations with host-enforced limits |
 | `ai/providers/` | Model-specific authentication, multimodal inputs, call formats and usage accounting |
 | `ai/director.py`, `ai/agent.py` | Decisions, bounded tool loop, proposal history |

@@ -16,3 +16,8 @@ output/
 
 # Local drafts may contain private editing decisions.
 *.plan.json
+
+# Private analysis reports and temporary local media
+.roshcut-*/
+analysis.json
+words.json

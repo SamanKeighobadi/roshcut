@@ -15,7 +15,7 @@ from .timeline import FPS, RATE, cut_pcm, plan, remap
 def parse(argv):
     p = argparse.ArgumentParser(
         description="Edit a short Persian talking-head clip locally.",
-        epilog="For offline Edit Plan tools, run roshcut plan --help.",
+        epilog="See also roshcut plan --help and roshcut analyze --help.",
     )
     p.add_argument("input", type=Path)
     p.add_argument(
@@ -109,6 +109,10 @@ def edit(args):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "analyze":
+        from .vision.cli import main as analyze_main
+
+        return analyze_main(argv[1:])
     if argv and argv[0] == "plan":
         from .planning.cli import main as plan_main
 

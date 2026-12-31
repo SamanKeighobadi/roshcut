@@ -10,13 +10,14 @@ requires-python = ">=3.10"
 dependencies = ["numpy>=1.26,<3", "Pillow>=10.3", "faster-whisper>=1.1,<2", "pydantic>=2.10,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.9", "jsonschema>=4.21,<5"]
+vision = ["opencv-python-headless>=4.10,<5"]
+dev = ["opencv-python-headless>=4.10,<5", "pytest>=8", "ruff>=0.9", "jsonschema>=4.21,<5"]
 
 [project.scripts]
 roshcut = "roshcut.cli:main"
 
 [tool.setuptools]
-packages = ["roshcut", "roshcut.planning"]
+packages = ["roshcut", "roshcut.planning", "roshcut.vision"]
 
 [tool.ruff]
 line-length = 100
