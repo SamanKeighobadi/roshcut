@@ -1,69 +1,94 @@
 # RoshCut
 
-ابزار خط فرمان برای تدوین محلی ویدیوهای کوتاه فارسی با پایتون و FFmpeg
+RoshCut is a Python command-line tool that turns short Persian talking-head videos into vertical clips. It trims long pauses, cleans up speech, and highlights each Persian word as the speaker says it.
 
-روش‌کات مکث‌های طولانی را کوتاه می‌کند، صدای گفتار را بهبود می‌دهد و کلمهٔ در حال پخش را روی تصویر برجسته می‌کند. خروجی پیش‌فرض ویدیوی عمودی ۱۰۸۰ در ۱۹۲۰، با نرخ ۳۰ فریم در ثانیه و صدای مونو است. برنامه با CPU اجرا می‌شود.
+RoshCut runs locally on your CPU using [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and [FFmpeg](https://ffmpeg.org/). The default export is a 1080 × 1920 MP4 at 30 fps with mono audio.
 
-## نصب روی لینوکس
+## Install on Ubuntu or Debian
 
-پایتون ۳٫۱۰ یا جدیدتر، FFmpeg مجهز به libx264، ابزار ffprobe و یک فونت فارسی لازم است. برای اوبونتو یا دبیان این دستورها را در پوشهٔ پروژه اجرا کنید.
+Use Python 3.10 or later. You also need FFmpeg with `libx264`, `ffprobe`, and a font that supports Persian.
 
 ```bash
-sudo apt install ffmpeg fonts-noto-core python3-venv
+sudo apt install git ffmpeg fonts-noto-core python3-venv
+git clone https://github.com/SamanKeighobadi/roshcut.git
+cd roshcut
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 roshcut --help
 ```
 
-برای نمایش درست حروف فارسی باید خروجی این دستور True باشد.
+Check that Pillow supports right-to-left text shaping. This command should print `True`.
 
 ```bash
 python -c "from PIL import features; print(features.check('raqm'))"
 ```
 
-## تدوین اولین ویدیو
+If it prints `False`, install a Pillow build with libraqm support before rendering Persian captions.
+
+## Preview a clip
+
+Choose a clip with the speaker near the center. RoshCut crops the frame to 9:16 and uses the first audio track. Replace `clip.mp4` with the path to your recording.
 
 ```bash
 roshcut clip.mp4 -o preview.roshcut --width 540
 ```
 
-در اجرای نخست، مدل چندزبانهٔ small از Hugging Face دانلود و روی دستگاه ذخیره می‌شود. پردازش فایل ورودی محلی است. برای استفاده از مدل دیگر از گزینهٔ `--model large-v3-turbo` یا مسیر پوشهٔ مدل Faster-Whisper استفاده کنید. برای آزمایش بدون دانلود مدل می‌توانید `--no-captions` بدهید.
+The first transcription downloads the multilingual `small` model from Hugging Face and caches it locally. Your recording stays on your machine. To try the editing workflow without downloading a model, add `--no-captions`.
 
-| فایل | محتوا |
+Open `preview.roshcut/video.mp4` to check the framing, cuts, and spelling. Use a new output directory for each run. RoshCut refuses to overwrite an existing one.
+
+| Output | What it contains |
 | --- | --- |
-| `video.mp4` | ویدیوی H.264 با زیرنویس روی تصویر و صدای AAC |
-| `words.json` | متن و زمان هر کلمه به ثانیه در فایل اصلی |
-| `captions.srt` | زیرنویس گروه‌بندی‌شده با زمان‌های خروجی |
-| `timeline.json` | بازه‌های حفظ‌شده بر حسب فریم با شروع شامل و پایان غیرشامل |
+| `video.mp4` | H.264 video with AAC audio and burned-in captions when enabled |
+| `words.json` | Editable words with start and end times in seconds in the **original recording** |
+| `captions.srt` | Grouped subtitles timed to the **edited video** |
+| `timeline.json` | Frame rate, output duration, and the source frame ranges kept after trimming |
 
-در حالت بدون زیرنویس فقط ویدیو و تایم‌لاین ساخته می‌شوند. برنامه پوشهٔ خروجی موجود را بازنویسی نمی‌کند.
+With `--no-captions`, RoshCut writes only `video.mp4` and `timeline.json`.
 
-## اصلاح زیرنویس و رندر نهایی
+## Correct the transcript and export
 
-در فایل `preview.roshcut/words.json` متن اشتباه را اصلاح کنید. زمان‌ها باید به ترتیب و بدون هم‌پوشانی باشند. نمونهٔ ساختار فایل در ادامه آمده است.
+Edit the `text` fields in `preview.roshcut/words.json`. Keep the original timestamps when fixing spelling. If you adjust timing, keep words in chronological order with no overlaps.
 
 ```json
 [
-  {"text": "سلام", "start": 0.1, "end": 0.45},
-  {"text": "دوستان", "start": 0.45, "end": 0.98}
+  {"text": "Hello", "start": 0.1, "end": 0.45},
+  {"text": "everyone", "start": 0.45, "end": 0.98}
 ]
 ```
 
-سپس از همان ویدیوی اصلی خروجی بگیرید. این بار Whisper اجرا نمی‌شود.
+The example illustrates the file format. Automatic transcription uses Persian.
+
+Run the next command on the **original recording**. RoshCut skips transcription, recalculates the cuts, and uses the corrected words for both the on-screen captions and the SRT file.
 
 ```bash
 roshcut clip.mp4 --words preview.roshcut/words.json -o final.roshcut --preset medium
 ```
 
-## تنظیمات و محدودیت‌ها
+## Tune the edit
 
-- در هر بازهٔ ۱۰ میلی‌ثانیه‌ای بلندی صدا اندازه‌گیری می‌شود. برای مکث‌های حداقل ۳۵۰ میلی‌ثانیه زیر منفی ۴۵ دسی‌بل، حدود ۱۰۰ میلی‌ثانیه در کنار گفتار حفظ می‌شود. بخش‌های دارای کلمات زمان‌دار از برش محافظت می‌شوند. اگر صدای آهسته قطع شد، `--threshold -55` یا `--no-cuts` را امتحان کنید.
-- گزینهٔ `--no-clean` فیلترهای صدا را غیرفعال می‌کند. در حالت معمول کاهش نویز، فشرده‌سازی دامنهٔ صدا و نرمال‌سازی با هدف ‎−14 LUFS اجرا می‌شوند.
-- تصویر از مرکز به نسبت ۹ به ۱۶ برش می‌خورد. سوژه باید نزدیک مرکز باشد. زوم یک‌درمیان پس از برش با `--zoom 1` غیرفعال می‌شود. برای تعیین فونت از `--font Vazirmatn-Bold.ttf` استفاده کنید.
-- این نسخه برای کلیپ‌های کوتاه دارای یک مسیر گفتار هم‌زمان با تصویر طراحی شده است. اولین مسیر صوتی انتخاب می‌شود. اختلاف طول بیش از ۲۵۰ میلی‌ثانیه در فایل‌هایی که مدت تصویر مشخص است خطا می‌دهد. پیش از انتشار، کلمات فارسی، نام‌ها و مرز برش‌ها را بازبینی کنید.
+| Goal | Option |
+| --- | --- |
+| Try a different transcription model | `--model large-v3-turbo` or `--model /path/to/local/model` |
+| Preserve quieter speech | `--threshold -55` lowers the silence threshold from −45 to −55 dBFS |
+| Keep more pauses | `--silence 0.6` trims only pauses lasting at least 0.6 seconds |
+| Keep all pauses | `--no-cuts` |
+| Disable the alternating 10% zoom after cuts | `--zoom 1` |
+| Use a specific Persian font | `--font /path/to/Vazirmatn-Bold.ttf` |
+| Skip audio cleanup | `--no-clean` |
 
-## اجرای تست‌ها
+### Timing and audio
+
+RoshCut measures audio levels every 10 ms. By default, it shortens quiet intervals of at least 350 ms, leaving about 100 ms of padding next to speech. Timestamped words are protected from cuts. Review quiet phrases and names before publishing.
+
+Each span in `timeline.json` includes the source frame `first`, excludes the source frame `stop`, and starts at frame `offset` in the output.
+
+Audio cleanup applies a high-pass filter, noise reduction, compression, and loudness normalization targeting −14 LUFS. Use a recording with synchronized audio and video. When the video duration is available, RoshCut rejects tracks that differ in length by more than 250 ms.
+
+## Run the tests
+
+From the repository root with the virtual environment active, run the following commands.
 
 ```bash
 python -m pip install -e '.[dev]'
@@ -71,4 +96,4 @@ pytest -q
 ruff check .
 ```
 
-تست‌ها به دانلود مدل نیاز ندارند. تست یکپارچه یک کلیپ محلی آزمایشی می‌سازد و مدت صدا و تصویر، زیرنویس و برش‌ها را بررسی می‌کند.
+The tests run without downloading a speech model. They cover silence trimming, word timing, right-to-left highlighting, and audio/video synchronization in a generated test clip.
