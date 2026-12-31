@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "source": {"id": "interview", "width": 1080, "height": 1920, "frames": 300, "fps": 30},
+  "layout": {"type": "center_crop"},
+  "actions": [
+    {"type": "cut", "id": "pause", "start_frame": 120, "end_frame": 150},
+    {"type": "title", "id": "intro", "start_frame": 90, "end_frame": 180, "text": "How it works"}
+  ]
+}

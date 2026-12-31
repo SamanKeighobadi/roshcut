@@ -1,0 +1,143 @@
+# RoshCut architecture
+
+**Reading guide** · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
+
+An editor needs to decide **what should happen** and **how to produce the frames and sound**. RoshCut records the first part in a versioned Edit Plan. The renderer owns the second part. A human, a deterministic rule, and a multimodal model can all propose the same plan.
+
+A typical example is a tutorial where the speaker turns off Wi-Fi. A viewer needs to see the toggle change. The network name must stay private. A center crop can lose the pointer, the toggle and the presenter at once. The plan names each source region and says exactly when to zoom and mask. Those decisions can be inspected before any pixels change.
+
+## What runs today
+
+There are two entry points. They share the same 30 fps timeline representation. **The integration from inspected actions to rendered frames is still planned.**
+
+```mermaid
+flowchart TD
+    subgraph Local_edit["Phase 1 · Local edit"]
+        V[Video file] --> E[Probe and extract audio]
+        E --> W[Whisper or corrected words]
+        E --> Q[Silence detection]
+        W --> Q
+        Q --> K[Kept spans]
+        K --> R[Audio cuts and frame rendering]
+        W --> R
+        R --> F[MP4 and optional captions]
+        K --> T[timeline.json]
+    end
+    subgraph Planning["Phase 2.1 · Offline planning"]
+        T -->|Optional import with source metadata| I[plan init]
+        I --> P[Edit Plan JSON]
+        H[Handwritten plan] --> P
+        P --> C[Validate version, geometry and conflicts]
+        C --> S[Derive kept spans and output events]
+        S --> D[Inspection JSON]
+    end
+```
+
+| Responsibility | Code today | Output or boundary |
+| --- | --- | --- |
+| Local orchestration | [cli.py](../roshcut/cli.py) | Selects render or plan commands |
+| Decode, filter and encode | [media.py](../roshcut/media.py) | FFmpeg subprocesses, 48 kHz mono audio, H.264 and AAC |
+| Word timestamps and Persian text | [captions.py](../roshcut/captions.py) | Faster-Whisper or reviewed JSON, Pillow + RAQM, SRT |
+| Shared clock | [timeline.py](../roshcut/timeline.py) | Kept spans, remapped words, PCM cuts with fades |
+| Contract and validation | [schema.py](../roshcut/planning/schema.py) | Typed, versioned data with cross-field checks |
+| File boundary and timeline import | [io.py](../roshcut/planning/io.py) | Bounded JSON input and explicit cuts |
+| Schedule | [schedule.py](../roshcut/planning/schedule.py) | Output frames, active intervals, fully removed actions, review flag |
+| Planning CLI | [planning/cli.py](../roshcut/planning/cli.py) | Offline commands, no provider key or video required |
+
+Phase 1 uses the first audio track, derives the frame count from PCM length and normalizes video to 30 fps. It protects timestamped words while shortening silence. When captions are disabled, the silence detector has no word boundaries. Phase 1 can alternate zoom levels after cuts and center-crop a talking head. A screen recording with a corner webcam needs a separate layout.
+
+## Target architecture
+
+The following diagram is a design for the rest of Phase 2. The solid boundary between proposals and execution is the Edit Plan validator. The system must be able to inspect a plan when the model is unavailable.
+
+```mermaid
+flowchart TD
+    File[Original recording] --> A[Local analyzer]
+    A --> Evidence[Transcript, scenes, boxes, audio and sampled frames]
+    Evidence --> Tools[Read-only evidence tools]
+    Request[User brief and preferences] --> Director
+    Director[Director orchestrator] -->|Bounded requests| Tools
+    Tools -->|Selected evidence| Director
+    Director <-->|Redacted context and structured replies| Provider[Cloud or local model adapter]
+    Director --> Plan[Candidate Edit Plan]
+    Human[Human editor] --> Plan
+    Plan --> Check{Contract and policy checks}
+    Check -->|Errors with remaining budget| Director
+    Check -->|Valid| Map[Deterministic schedule]
+    Map --> Preview[Preview executor]
+    Preview --> Review{Technical and editorial review}
+    Review -->|Revision within budget| Director
+    Review -->|Uncertain or budget exhausted| Hold[Human review]
+    Hold --> Human
+    Review -->|Approved plan revision| Export[Full resolution render]
+    Export --> Verify[Verify final file and masks]
+    Verify -->|Pass| Deliver[Local artifacts]
+    Verify -->|Fail| Hold
+```
+
+### Data ownership
+
+1. **The analyzer owns observations.** Probe duration, rotation and audio offset once. Store word times, quiet intervals, scene changes, OCR boxes, face tracks and thumbnails against the oriented source. Keep model confidence and frame provenance. A missing observation should stay unknown.
+2. **The Director owns proposals.** Combine a user brief, explicit preferences, evidence and editing rules. A provider adapter translates tool calls and responses. A manual editor can skip this step entirely.
+3. **The validator owns acceptance.** Parse the exact supported version and check all references, bounds and conflicting intervals. The future policy layer independently checks source identity, protected regions, approved assets and resource limits. A structural pass alone cannot authorize export.
+4. **The scheduler owns time.** Subtract cuts once. Use the resulting spans for captions, overlays, audio and video. A preview and a final render must use the same validated plan and the same frame clock.
+5. **The executor owns pixels and samples.** A future executor must bind a plan to a trusted local source, resolve approved regions, apply transformations in order and reject unsupported actions. The model cannot invoke FFmpeg, choose file paths or issue shell commands.
+6. **The reviewer owns findings.** Return the affected action IDs, frame ranges and visible errors. The host enforces retry limits, records approval against a revision, and requests human review if privacy or meaning is uncertain.
+
+## How a cut changes time
+
+Each kept span stores the included source frame `first`, excluded frame `stop` and the output frame `offset` where playback resumes. For a kept source frame `n`, the output frame is `offset + n - first`. A removed frame has no output location. At 48 kHz and 30 fps each frame covers exactly 1,600 PCM samples.
+
+In the [tutorial example](../examples/plans/tutorial.json), a 30-second source loses two seconds at the start and one second in the middle.
+
+| Source frames | Meaning | Output frames |
+| --- | --- | --- |
+| [0, 60) | Lead-in removed | — |
+| [60, 300) | First kept span | [0, 240) |
+| [300, 330) | Pause removed | — |
+| [330, 900) | Second kept span | [240, 810) |
+| [660, 765) | Mask the network label | [570, 675) |
+| [675, 750) | Emphasize the toggle | [585, 660) |
+
+The zoom begins at 19.5 seconds in the edit. The mask starts half a second earlier and ends half a second later. Removing another pause changes the calculated output times while the source observations remain valid.
+
+## Rendering order and privacy
+
+For planned video execution, decode the oriented frame, obscure sensitive source regions, then derive **every** screen and webcam copy from that protected frame. Apply the crop and zoom to the main view, project highlights through the same transform, place the facecam and draw titles and captions in safe areas. Downscale only after composing the preview. Transform masks outward when rounding pixel bounds.
+
+For audio, use the same spans, smooth joins, clean speech when enabled, mix approved effects, enforce final mutes and verify loudness and peaks. Check the encoded result for timestamp drift and missing frames.
+
+A blur radius alone cannot establish that a name is unreadable. Check frames before, during and after transitions at final resolution. A missed detection, a moving target outside a static box, or unverified copies must block automatic release. The current review flag only signals that a blur was requested. Its absence makes no privacy guarantee.
+
+## Artifacts and module boundaries
+
+| Artifact | Clock | Producer | Consumer |
+| --- | --- | --- | --- |
+| `words.json` | Original seconds | ASR or human correction | Captions and silence protection |
+| `timeline.json` | Original and edited frames | Phase 1 | Importer or human review |
+| `*.plan.json` | Original frames | Author or future Director | Strict validator |
+| Inspection JSON | Both frame spaces | Scheduler | Debugging and comparison |
+| `captions.srt` | Edited milliseconds | Caption grouper | Subtitle player |
+| Review findings and revision history | Action IDs plus output frames | Future reviewer | Operator and Director |
+
+The source ID is a logical identifier. Future job storage must bind it to a recording fingerprint and verified media metadata. A plan includes no credentials, arbitrary paths or network destinations. Store drafts, transcripts and screenshots privately outside the public repository.
+
+### Proposed modules
+
+Only `planning/` and the Phase 1 files in the first table ship today. Add the following modules with their first working behavior.
+
+| Proposed module | Responsibility |
+| --- | --- |
+| `vision/` | Scene detection, face and screen analysis, OCR, sensitive-region candidates |
+| `tools/` | Typed frame, audio, transcript and preview operations with host-enforced limits |
+| `ai/providers/` | Model-specific authentication, multimodal inputs, call formats and usage accounting |
+| `ai/director.py`, `ai/agent.py` | Decisions, bounded tool loop, proposal history |
+| `ai/reviewer.py`, `ai/memory.py` | Review findings and opt-in editing preferences |
+| `planning/executor.py` | Schedule to renderer translation and capability checks |
+| `templates/`, `prompts/` | Versioned tutorial, talking-head and podcast defaults, Director and reviewer instructions |
+
+A future web interface or queue worker can submit the same local job contract. Keeping model providers behind adapters and FFmpeg behind the execution boundary allows new clients to share the same validation rules.
+
+## Where to go next
+
+Run the [worked example](edit-plan.md#inspect-a-plan), follow the [Director walkthrough](ai-director.md), then read the [decision records](decisions/README.md) for alternatives and constraints. The [roadmap](roadmap.md) defines what remains before automatic editing can ship.

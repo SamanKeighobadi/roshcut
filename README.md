@@ -4,6 +4,19 @@ RoshCut is a Python command-line tool that turns short Persian talking-head vide
 
 RoshCut runs locally on your CPU using [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and [FFmpeg](https://ffmpeg.org/). The default export is a 1080 × 1920 MP4 at 30 fps with mono audio.
 
+## Architecture and editing plans
+
+Start with the **[architecture guide](docs/architecture.md)** for diagrams of the current pipeline and the proposed AI Director. The [Director walkthrough](docs/ai-director.md) follows an offline software demo from evidence gathering to privacy review.
+
+| Read or try | Purpose |
+| --- | --- |
+| [Edit Plan 1.0](docs/edit-plan.md) · [JSON Schema](schemas/edit-plan-v1.json) | Understand the eight editing commands, coordinates and validation rules. |
+| [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
+| [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
+| [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
+
+Phase 2.1 adds offline plan creation, validation and schedule inspection. The existing video command still uses the Phase 1 renderer. Applying a plan to video and calling a multimodal model are future steps.
+
 ## Install on Ubuntu or Debian
 
 Use Python 3.10 or later. You also need FFmpeg with `libx264`, `ffprobe`, and a font that supports Persian.
@@ -25,6 +38,17 @@ python -c "from PIL import features; print(features.check('raqm'))"
 ```
 
 If it prints `False`, install a Pillow build with libraqm support before rendering Persian captions.
+
+## Try an Edit Plan without a video
+
+Run these commands from the repository root. No model download or API key is required.
+
+```bash
+roshcut plan validate examples/plans/tutorial.json
+roshcut plan inspect examples/plans/tutorial.json
+```
+
+The example keeps 810 of 900 frames. Its Wi-Fi zoom starts at output frame 585, after a privacy mask begins at frame 570. See the [plan reference](docs/edit-plan.md) to create a plan or import cuts from a Phase 1 timeline.
 
 ## Preview a clip
 

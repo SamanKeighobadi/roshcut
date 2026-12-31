@@ -13,3 +13,6 @@ dist/
 *.words.json
 output/
 *.roshcut/
+
+# Local drafts may contain private editing decisions.
+*.plan.json

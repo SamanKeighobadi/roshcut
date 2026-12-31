@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "source": {"id": "offline_demo", "width": 1280, "height": 720, "frames": 900, "fps": 30},
+  "output": {"width": 1080, "height": 1920, "fps": 30, "captions": "word", "clean_audio": true},
+  "layout": {"type": "screen_with_facecam", "screen": "desktop", "facecam": "camera", "shape": "circle"},
+  "regions": [
+    {"id": "desktop", "x": 0, "y": 0, "width": 1280, "height": 540},
+    {"id": "camera", "x": 1100, "y": 540, "width": 180, "height": 180},
+    {"id": "wifi_switch", "x": 970, "y": 400, "width": 100, "height": 50},
+    {"id": "network_name", "x": 960, "y": 450, "width": 120, "height": 40}
+  ],
+  "actions": [
+    {"type": "cut", "id": "trim", "start_frame": 0, "end_frame": 60},
+    {"type": "title", "id": "heading", "start_frame": 60, "end_frame": 150, "text": "Offline speech recognition"},
+    {"type": "caption", "id": "fix_name", "start_frame": 90, "end_frame": 120, "text": "TinyASR"},
+    {"type": "cut", "id": "pause", "start_frame": 300, "end_frame": 330},
+    {"type": "mute", "id": "click_noise", "start_frame": 648, "end_frame": 654},
+    {"type": "blur", "id": "hide_name", "start_frame": 660, "end_frame": 765, "target": "network_name", "radius_px": 15, "reason": "Protect the network name across the full interaction"},
+    {"type": "zoom", "id": "show_switch", "start_frame": 675, "end_frame": 750, "target": "wifi_switch", "scale": 2.4},
+    {"type": "highlight", "id": "outline", "start_frame": 690, "end_frame": 732, "target": "wifi_switch"},
+    {"type": "sfx", "id": "click", "start_frame": 720, "end_frame": 726, "effect": "click", "gain_db": -20}
+  ]
+}

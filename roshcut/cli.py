@@ -13,7 +13,10 @@ from .timeline import FPS, RATE, cut_pcm, plan, remap
 
 
 def parse(argv):
-    p = argparse.ArgumentParser(description="Edit a short Persian talking-head clip locally.")
+    p = argparse.ArgumentParser(
+        description="Edit a short Persian talking-head clip locally.",
+        epilog="For offline Edit Plan tools, run roshcut plan --help.",
+    )
     p.add_argument("input", type=Path)
     p.add_argument(
         "-o", "--output", type=Path, help="New output directory (default: INPUT.roshcut)"
@@ -105,6 +108,11 @@ def edit(args):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "plan":
+        from .planning.cli import main as plan_main
+
+        return plan_main(argv[1:])
     try:
         edit(parse(argv))
     except (OSError, ValueError, TypeError, RuntimeError, subprocess.CalledProcessError) as err:

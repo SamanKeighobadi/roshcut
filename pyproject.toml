@@ -7,16 +7,16 @@ name = "roshcut"
 version = "0.1.0"
 description = "Local editing for short Persian talking-head clips"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26,<3", "Pillow>=10.3", "faster-whisper>=1.1,<2"]
+dependencies = ["numpy>=1.26,<3", "Pillow>=10.3", "faster-whisper>=1.1,<2", "pydantic>=2.10,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.9"]
+dev = ["pytest>=8", "ruff>=0.9", "jsonschema>=4.21,<5"]
 
 [project.scripts]
 roshcut = "roshcut.cli:main"
 
 [tool.setuptools]
-packages = ["roshcut"]
+packages = ["roshcut", "roshcut.planning"]
 
 [tool.ruff]
 line-length = 100

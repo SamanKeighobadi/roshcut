@@ -1,0 +1,754 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Blur": {
+      "additionalProperties": false,
+      "description": "Mask a source region before all crops, zooms and copies.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "blur",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "radius_px": {
+          "default": 12,
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Radius Px",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type",
+        "target"
+      ],
+      "title": "Blur",
+      "type": "object"
+    },
+    "Caption": {
+      "additionalProperties": false,
+      "description": "Replace the displayed caption for this interval without changing the audio.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "caption",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type",
+        "text"
+      ],
+      "title": "Caption",
+      "type": "object"
+    },
+    "CenterCrop": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "center_crop",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CenterCrop",
+      "type": "object"
+    },
+    "Cut": {
+      "additionalProperties": false,
+      "description": "Remove this interval from picture and sound.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "cut",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type"
+      ],
+      "title": "Cut",
+      "type": "object"
+    },
+    "Highlight": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "highlight",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type",
+        "target"
+      ],
+      "title": "Highlight",
+      "type": "object"
+    },
+    "Mute": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "mute",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type"
+      ],
+      "title": "Mute",
+      "type": "object"
+    },
+    "Output": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "default": 1080,
+          "enum": [
+            540,
+            720,
+            1080
+          ],
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "default": 1920,
+          "enum": [
+            960,
+            1280,
+            1920
+          ],
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "const": 30,
+          "default": 30,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "captions": {
+          "default": "word",
+          "enum": [
+            "word",
+            "plain",
+            "off"
+          ],
+          "title": "Captions",
+          "type": "string"
+        },
+        "clean_audio": {
+          "default": true,
+          "title": "Clean Audio",
+          "type": "boolean"
+        }
+      },
+      "title": "Output",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "description": "Static rectangle in original, oriented source pixels, from the top left.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Height",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "Region",
+      "type": "object"
+    },
+    "ScreenWithFacecam": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "screen_with_facecam",
+          "title": "Type",
+          "type": "string"
+        },
+        "screen": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Screen",
+          "type": "string"
+        },
+        "facecam": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Facecam",
+          "type": "string"
+        },
+        "shape": {
+          "default": "circle",
+          "enum": [
+            "circle",
+            "rectangle"
+          ],
+          "title": "Shape",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "screen",
+        "facecam"
+      ],
+      "title": "ScreenWithFacecam",
+      "type": "object"
+    },
+    "SoundEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "sfx",
+          "title": "Type",
+          "type": "string"
+        },
+        "effect": {
+          "enum": [
+            "click",
+            "pop",
+            "whoosh",
+            "thump"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "gain_db": {
+          "default": -18.0,
+          "maximum": 0,
+          "minimum": -60,
+          "title": "Gain Db",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type",
+        "effect"
+      ],
+      "title": "SoundEffect",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "description": "Dimensions after orientation and frame count after normalization.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Height",
+          "type": "integer"
+        },
+        "frames": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "Frames",
+          "type": "integer"
+        },
+        "fps": {
+          "const": 30,
+          "title": "Fps",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "width",
+        "height",
+        "frames",
+        "fps"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Title": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "title",
+          "title": "Type",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 240,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type",
+        "text"
+      ],
+      "title": "Title",
+      "type": "object"
+    },
+    "Zoom": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start_frame": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Start Frame",
+          "type": "integer"
+        },
+        "end_frame": {
+          "exclusiveMinimum": 0,
+          "maximum": 2147483647,
+          "title": "End Frame",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "type": {
+          "const": "zoom",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "scale": {
+          "exclusiveMinimum": 1,
+          "maximum": 4,
+          "title": "Scale",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "start_frame",
+        "end_frame",
+        "type",
+        "target",
+        "scale"
+      ],
+      "title": "Zoom",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "output": {
+      "$ref": "#/$defs/Output"
+    },
+    "layout": {
+      "discriminator": {
+        "mapping": {
+          "center_crop": "#/$defs/CenterCrop",
+          "screen_with_facecam": "#/$defs/ScreenWithFacecam"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CenterCrop"
+        },
+        {
+          "$ref": "#/$defs/ScreenWithFacecam"
+        }
+      ],
+      "title": "Layout"
+    },
+    "regions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Region"
+      },
+      "maxItems": 128,
+      "title": "Regions",
+      "type": "array"
+    },
+    "actions": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "blur": "#/$defs/Blur",
+            "caption": "#/$defs/Caption",
+            "cut": "#/$defs/Cut",
+            "highlight": "#/$defs/Highlight",
+            "mute": "#/$defs/Mute",
+            "sfx": "#/$defs/SoundEffect",
+            "title": "#/$defs/Title",
+            "zoom": "#/$defs/Zoom"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Cut"
+          },
+          {
+            "$ref": "#/$defs/Zoom"
+          },
+          {
+            "$ref": "#/$defs/Blur"
+          },
+          {
+            "$ref": "#/$defs/Highlight"
+          },
+          {
+            "$ref": "#/$defs/Title"
+          },
+          {
+            "$ref": "#/$defs/Caption"
+          },
+          {
+            "$ref": "#/$defs/Mute"
+          },
+          {
+            "$ref": "#/$defs/SoundEffect"
+          }
+        ]
+      },
+      "maxItems": 1000,
+      "title": "Actions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "source",
+    "actions"
+  ],
+  "title": "EditPlan",
+  "type": "object"
+}

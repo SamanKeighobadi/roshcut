@@ -1,0 +1,35 @@
+# Contributing to RoshCut
+
+## Keep the design and implementation together
+
+Write repository documentation, code comments and commit messages in English. Keep language-specific strings where behavior requires them, including Persian caption fixtures.
+
+For every change that affects behavior, architecture or an interface, update the relevant documentation in the same change.
+
+- Update the [system map](docs/architecture.md) and its diagrams when a boundary or data flow changes. Mark current and proposed behavior clearly.
+- Record significant choices in [architecture decisions](docs/decisions/README.md). Include context, alternatives, consequences and status. Assign the next number and link the record from the index. Preserve superseded decisions.
+- Update the [Director design](docs/ai-director.md) for provider, data handling, tool access, budget or review changes. Update the [roadmap](docs/roadmap.md) when a milestone changes status.
+- Keep the [README](README.md), [plan reference](docs/edit-plan.md), schema, examples and tests aligned. Give new features a runnable example and explain their limitations.
+- Keep private recordings, OCR values, credentials, transcripts and generated plans out of commits. Use synthetic data for public examples.
+
+## Check a change
+
+Follow the [installation instructions](README.md#install-on-ubuntu-or-debian), then run these checks in the virtual environment.
+
+```bash
+python -m pip install -e '.[dev]'
+ruff format --check .
+ruff check .
+pytest -q
+roshcut plan validate examples/plans/tutorial.json
+roshcut plan inspect examples/plans/talking-head.json
+```
+
+For contract changes, edit the [Python models](roshcut/planning/schema.py) first, regenerate the schema and review the diff before running the tests.
+
+```bash
+roshcut plan schema > schemas/edit-plan-v1.json
+git diff -- schemas/edit-plan-v1.json
+```
+
+Document the compatibility decision before accepting a new version. Include a success case and a rejection case for each new action. Inspect timing before, across and after a cut. A passing schema check alone cannot verify a rendered frame.

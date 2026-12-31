@@ -1,0 +1,11 @@
+# Architecture decision records
+
+[System map](../architecture.md) · [Roadmap](../roadmap.md) · [How to contribute](../../CONTRIBUTING.md)
+
+A decision record preserves the reason for a design choice when the implementation changes. **Accepted** describes a rule in the current contract. **Proposed** describes a direction that still needs implementation and evidence. Supersede a decision by linking both records, preserving the original context.
+
+| Record | Status | Decision |
+| --- | --- | --- |
+| [001](001-plan-boundary.md) | Accepted | Use one provider-independent plan and validate it locally. |
+| [002](002-time-and-space.md) | Accepted | Use original frames and oriented source pixels. |
+| [003](003-provider-and-review.md) | Proposed | Limit provider access, review revisions and verify privacy at export. |
