@@ -15,7 +15,7 @@ from .timeline import FPS, RATE, cut_pcm, plan, remap
 def parse(argv):
     p = argparse.ArgumentParser(
         description="Edit a short Persian talking-head clip locally.",
-        epilog="See also roshcut plan, analyze, provider, director and render. Use --help for each command.",
+        epilog="See also roshcut plan, analyze, provider, director, render and review. Use --help for each command.",
     )
     p.add_argument("input", type=Path)
     p.add_argument(
@@ -109,6 +109,10 @@ def edit(args):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "review":
+        from .ai.review_cli import main as review_main
+
+        return review_main(argv[1:])
     if argv and argv[0] == "render":
         from .planning.executor import main as render_main
 

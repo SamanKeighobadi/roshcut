@@ -15,11 +15,15 @@ __all__ = ["Geometry", "change", "decode", "geometry", "scan", "select_frames"]
 
 
 @contextmanager
-def decode(path, size, indices=None):
+def decode(path, size, indices=None, *, ranges=None):
     """Use FFmpeg autorotation before scaling. Never resample sparse selections."""
     w, h = size
     filters = [f"fps=fps={FPS}:start_time=0"]
-    if indices is not None:
+    if ranges is not None:
+        # Compact consecutive review windows. Long sums of eq() hit FFmpeg parser limits.
+        expr = "+".join(f"between(n\\,{a}\\,{b - 1})" for a, b in ranges)
+        filters += [f"trim=end_frame={ranges[-1][1]}", "select=" + expr]
+    elif indices is not None:
         expr = "+".join(f"eq(n\\,{n})" for n in indices)
         filters.append("select=" + expr)
     filters.append(f"scale={w}:{h}:flags=area")

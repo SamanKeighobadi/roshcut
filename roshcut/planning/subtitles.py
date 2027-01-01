@@ -10,6 +10,10 @@ from ..captions import Captions, font_for, srt
 from ..timeline import FPS, Word, remap
 
 
+class TextOverflow(ValueError):
+    """The layer would exceed the available title or caption space."""
+
+
 def label(text, width, height, font_path):
     """Wrap at word boundaries, fit the safe area and reject unreadable overflow."""
     for size in range(round(width * 0.07), round(width * 0.028), -2):
@@ -38,7 +42,7 @@ def label(text, width, height, font_path):
             (2 - x, 2 - y), value, fill="white", stroke_fill="#101326", **options
         )
         return layer
-    raise ValueError("Display text will not fit safely. Shorten it or split the action.")
+    raise TextOverflow("Display text will not fit safely. Shorten it or split the action.")
 
 
 class Subtitles:

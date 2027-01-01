@@ -13,3 +13,4 @@ A decision record preserves the reason for a design choice when the implementati
 | [005](005-provider-boundary.md) | Accepted | Restrict model replies to choices for selected regions and validate the resulting draft locally. |
 | [006](006-director-loop.md) | Accepted | Control evidence disclosure, mandatory masks and correction budgets in the Director host. |
 | [007](007-plan-execution.md) | Accepted | Use one schedule for rendering, protect source pixels before copying and mute after cue mixing. |
+| [008](008-local-review.md) | Accepted | Check full-resolution previews locally, allow one additive revision and require human review. |

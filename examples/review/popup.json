@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "source": {"id": "popup", "width": 320, "height": 180, "frames": 30, "fps": 30},
+  "output": {"width": 540, "height": 960, "captions": "off", "clean_audio": false},
+  "layout": {"type": "screen_with_facecam", "screen": "desk", "facecam": "camera", "shape": "circle"},
+  "regions": [
+    {"id": "desk", "x": 0, "y": 0, "width": 320, "height": 180},
+    {"id": "camera", "x": 80, "y": 10, "width": 160, "height": 160},
+    {"id": "label", "x": 124, "y": 60, "width": 72, "height": 24}
+  ],
+  "actions": [
+    {"type": "cut", "id": "lead", "start_frame": 0, "end_frame": 3},
+    {"type": "zoom", "id": "focus", "start_frame": 3, "end_frame": 28, "target": "label", "scale": 1.25},
+    {"type": "blur", "id": "private", "start_frame": 6, "end_frame": 24, "target": "label"}
+  ]
+}

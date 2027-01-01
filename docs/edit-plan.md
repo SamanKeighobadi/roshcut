@@ -4,6 +4,8 @@
 
 An Edit Plan describes edits for one source. The planning commands validate the document and compute a schedule without opening a recording. [Phase 2.5](render.md) applies that schedule to a local video with `roshcut render`. The existing `roshcut clip.mp4` command still runs Phase 1.
 
+[Phase 2.6](review.md) can add blur actions to a separate revision of this same contract. Findings and integrity metadata live outside the plan.
+
 ## Inspect a plan
 
 After [installation](../README.md#install-on-ubuntu-or-debian), run these commands from the repository root.

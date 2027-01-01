@@ -6,6 +6,7 @@ Write repository documentation, code comments and commit messages in English. Ke
 
 For every change that affects behavior, architecture or an interface, update the relevant documentation in the same change.
 
+- Add or revise the [phase journal](docs/phases.md) entry for every milestone. State the problem, inputs and outputs, architecture change, evidence, human decisions, limitations and the next open question. Link the runnable example, tests and decision record. Preserve earlier findings when a later phase changes the workflow.
 - Update the [system map](docs/architecture.md) and its diagrams when a boundary or data flow changes. Mark current and proposed behavior clearly.
 - Record significant choices in [architecture decisions](docs/decisions/README.md). Include context, alternatives, consequences and status. Assign the next number and link the record from the index. Preserve superseded decisions.
 - Update the [Director design](docs/ai-director.md) for provider, data handling, tool access, budget or review changes. Update the [roadmap](docs/roadmap.md) when a milestone changes status.
@@ -32,6 +33,8 @@ For adapter changes, run `pytest -q tests/test_providers.py` and the [offline ro
 For Director changes, run the [offline example](docs/director.md#run-the-offline-example) and `pytest -q tests/test_director.py`. Check the moving mask between observations, correction of overlapping zooms and a budget stop without a draft. Treat raw model replies, private briefs and input paths as sensitive. Update the tool and prompt versions when their contracts change.
 
 For rendering changes, run `pytest -q tests/test_render.py` and the [synthetic tutorial](docs/render.md#run-a-reproducible-example-without-a-recording). Check the encoded media, subtitle boundaries and manifest against the inspection schedule. Test failure cleanup and moving masks on every derived view.
+
+For review changes, run `pytest -q tests/test_review.py` and the [two-frame example](docs/review.md#reproduce-a-two-frame-leak). Confirm both copies are inspected, a failed revision retains no preview and every result requires manual review.
 
 For contract changes, edit the [Python models](roshcut/planning/schema.py) first, regenerate the schema and review the diff before running the tests.
 

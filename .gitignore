@@ -24,3 +24,5 @@ words.json
 director.json
 render.json
 inspection.json
+review.json
+*.mkv

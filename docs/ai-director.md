@@ -4,6 +4,8 @@
 
 **Implemented in Phase 2.4.** The [Director command](director.md) uses an operator brief and a local analysis report. It can request numeric observations about screen changes, pauses and a camera, propose a multi-action draft, correct a rejected choice and stop for review. The [architecture diagram](architecture.md#director-loop-and-trust-boundary) shows the process and data boundaries.
 
+**Implemented in Phases 2.5 and 2.6.** An operator can [render](render.md) or [review](review.md) a draft in a separate local job. The reviewer tracks existing labels with OpenCV and can add masks under a fixed budget. It never sends previews back to the Director. The [phase journal](phases.md) distinguishes manual edits from automated decisions.
+
 **Future design.** The walkthrough below describes a larger workflow including new frame requests, language understanding, preview execution and review. The current Director does not see images, transcript content or OCR text. It cannot infer the speaker's intent from those sources.
 
 ## Where the intelligence comes from
@@ -94,6 +96,8 @@ A CPU host with 8 vCPUs and 16 GiB RAM is a starting point for benchmarking one 
 For a 74-second clip, two-second sampling gives about 37 frames. Start with thumbnails, cache by source and frame index, and fetch high-resolution crops only around meaningful events. Record image sizes, model and token counts, provider cost, latency, retries and peak memory per stage. Include downloads and queue time separately. Provider pricing and image accounting vary.
 
 ## Review and failure handling
+
+The following policies describe the proposed end-to-end loop. The current [local reviewer](review.md) allows one mask revision and always requires human review.
 
 - Keep an immutable revision of each candidate and its validation results. Revalidate every change. An approval only applies to the exact source, plan and render configuration reviewed.
 - Bound tool calls, sampled frames, total tokens, elapsed time and spend. A reasonable initial policy is at most three revision attempts. On timeout, unsupported operation, repeated failure or exhausted budget, return the last valid draft for human review.

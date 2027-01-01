@@ -1,6 +1,6 @@
 # RoshCut architecture
 
-**Reading guide** · [Rendering](render.md) · [Director guide](director.md) · [Model adapters](providers.md) · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
+**Reading guide** · [Phase journal](phases.md) · [Review](review.md) · [Rendering](render.md) · [Director guide](director.md) · [Model adapters](providers.md) · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
 
 An editor needs to decide **what should happen** and **how to produce the frames and sound**. RoshCut records the first part in a versioned Edit Plan. The renderer owns the second part. A human, a deterministic rule, and a multimodal model can all propose the same plan.
 
@@ -8,7 +8,7 @@ A typical example is a tutorial where the speaker turns off Wi-Fi. A viewer need
 
 ## What runs today
 
-The six commands share a normalized 30 fps source clock. An operator starts execution explicitly with a recording and a plan. The same schedule drives inspection and rendering.
+The seven commands share a normalized 30 fps source clock. An operator starts execution explicitly with a recording and a plan. The same schedule drives inspection and rendering.
 
 ```mermaid
 flowchart TD
@@ -62,11 +62,20 @@ flowchart TD
         Run --> Output[MP4, optional SRT, executed plan and manifest]
         Output --> CheckOutput[Human review of encoded result]
     end
+    subgraph LocalReview["Phase 2.6 · Local review"]
+        S -->|Explicit review command| Attempt[Private full-resolution render]
+        V --> Attempt
+        Words --> Attempt
+        Attempt --> Measure[Track labels and check encoded copies]
+        Measure -->|One additive revision| Attempt
+        Measure --> Record[Report and revision plans]
+        Measure -->|No blocking findings| Candidate[Private candidate for manual review]
+    end
 ```
 
 | Responsibility | Code today | Output or boundary |
 | --- | --- | --- |
-| Local orchestration | [cli.py](../roshcut/cli.py) | Routes edit, plan, analyze, provider, director and render commands |
+| Local orchestration | [cli.py](../roshcut/cli.py) | Routes edit, plan, analyze, provider, director, render and review commands |
 | Decode, filter and encode | [media.py](../roshcut/media.py) | FFmpeg subprocesses, 48 kHz mono audio, H.264 and AAC |
 | Word timestamps and Persian text | [captions.py](../roshcut/captions.py) | Faster-Whisper or reviewed JSON, Pillow + RAQM, SRT |
 | Shared clock | [timeline.py](../roshcut/timeline.py) | Kept spans, remapped words, PCM cuts with fades |
@@ -89,6 +98,9 @@ flowchart TD
 | Visual composition | [composite.py](../roshcut/planning/composite.py) | Source masks, crop, zoom, projected highlights, camera and titles |
 | Timed text | [subtitles.py](../roshcut/planning/subtitles.py) | Shared caption groups for burned text and SRT |
 | Audio mix | [mix.py](../roshcut/planning/mix.py) | Cut and clean speech, add local cues, enforce mutes and measure levels |
+| Review host | [reviewer.py](../roshcut/ai/reviewer.py) | Bounded correction, findings, private staging and stop decisions |
+| Label tracking | [tracking.py](../roshcut/vision/tracking.py) | Source patches and shifts on the kept timeline |
+| Encoded verification | [verification.py](../roshcut/vision/verification.py) | Per-view detail measurements after compression |
 
 Phase 1 uses the first audio track, derives the frame count from PCM length and normalizes video to 30 fps. It protects timestamped words while shortening silence. When captions are disabled, the silence detector has no word boundaries. Phase 1 can alternate zoom levels after cuts and center-crop a talking head. A screen recording with a corner webcam needs a separate layout.
 
@@ -239,7 +251,27 @@ flowchart TD
 
 Deriving **every** view from the same masked frame protects overlapping crops. A label that moves outside the requested box can still be readable. Inspect the encoded file before, during and after transitions. Check titles, caption text and audio separately. A mask cannot obscure text added later. Lossy audio can retain small transients around mute boundaries.
 
-The schedule flags a requested blur. The render manifest always sets `review_required` to true. A successful encode confirms the media checks only. Automatic content review and revision tracking are planned for Phase 2.6.
+The schedule flags a requested blur. The render manifest always sets `review_required` to true. A successful encode confirms the media checks only. Use the [review command](review.md) to check a candidate and retain its revision history.
+
+## Review and revision boundary
+
+```mermaid
+flowchart TD
+    Start[Recording and explicit plan] --> Validate[Validate revision and fit text]
+    Validate -->|Overflow| Block[Report only and discard previews]
+    Validate -->|Fits| Render[Render full-resolution private MP4]
+    Render --> Track[Locate original mask patches on kept frames]
+    Track --> Check[Check source boxes and encoded screen and camera]
+    Check -->|No blocking findings| Manual[Candidate and warnings for a person]
+    Check -->|Findings| Budget{Repairable gap and revision available?}
+    Budget -->|No| Block
+    Budget -->|Yes| Revise[Add transition masks and retain original actions]
+    Revise --> Validate
+```
+
+The host resolves the original plan once, then stores each attempted plan and hashes its encoded output. The first attempt establishes the source evidence. The second uses those same in-memory patches so a wider mask cannot change the comparison target. Corrections can only add masks. Cut timing, source, zoom and text stay fixed. Only the local FFmpeg processes and the Python host handle pixels. No review data crosses a provider boundary.
+
+The [review guide](review.md#algorithm-and-bounds) documents thresholds and blind spots. Missing observations, incomplete crops and warnings require human interpretation. [Decision 008](decisions/008-local-review.md) records the trade-offs. Semantic feedback to the Director and approval tracking remain proposed.
 
 ## Artifacts and module boundaries
 
@@ -255,7 +287,7 @@ The schedule flags a requested blur. The render manifest always sets `review_req
 | `executed.plan.json` | Original frames | Executor | Reproduce the resolved edits with the same inputs |
 | `render.json` | Both frame spaces | Executor | Check source fingerprint, output settings, schedule and review requirement |
 | `video.mp4` | Edited frames and audio | FFmpeg encoder | Human review |
-| Review findings and revision history | Action IDs plus output frames | Future reviewer | Operator and Director |
+| `review.json` and `revision-N.plan.json` | Action IDs plus source and output frames | Local reviewer | Operator comparison and manual review |
 
 The source ID is a logical identifier. The executor records a source fingerprint and checks for changes during the job. Pass `--source-sha256` with a previously trusted digest to reject another file with identical dimensions and duration. A plan includes no credentials, arbitrary paths or network destinations. Store drafts, transcripts and screenshots privately outside the public repository.
 
@@ -266,7 +298,7 @@ The Phase 1 files, `planning/`, `vision/`, model adapters and the first Director
 | Proposed module | Responsibility |
 | --- | --- |
 | `tools/` | Typed frame, audio, transcript and preview operations with host-enforced limits |
-| `ai/reviewer.py`, `ai/memory.py` | Review findings and opt-in editing preferences |
+| `ai/memory.py` | Inspectable, opt-in editing preferences |
 | `templates/`, `prompts/` | Versioned tutorial, talking-head and podcast defaults, Director and reviewer instructions |
 
 A future web interface or queue worker can submit the same local job contract. Keeping model providers behind adapters and FFmpeg behind the execution boundary allows new clients to share the same validation rules.

@@ -6,7 +6,7 @@ RoshCut runs locally on your CPU using [faster-whisper](https://github.com/SYSTR
 
 ## Architecture and editing plans
 
-Start with the **[architecture guide](docs/architecture.md)** for diagrams of the pipeline from analysis through rendering. The [Director guide](docs/director.md) follows a screen tutorial from measured observations to a validated draft.
+Follow the **[phase journal](docs/phases.md)** for the reasoning, evidence and remaining gaps from Phase 1 onward. Start with the **[architecture guide](docs/architecture.md)** for diagrams of the pipeline from analysis through rendering. The [Director guide](docs/director.md) follows a screen tutorial from measured observations to a validated draft.
 
 | Read or try | Purpose |
 | --- | --- |
@@ -15,6 +15,7 @@ Start with the **[architecture guide](docs/architecture.md)** for diagrams of th
 | [Model adapters](docs/providers.md) | Compare a deterministic mock, a local vision model and the opt-in OpenAI adapter. |
 | [AI Director](docs/director.md) · [Synthetic report](examples/director/desktop.json) | Request evidence, propose several actions, correct conflicts and inspect a draft. |
 | [Render an Edit Plan](docs/render.md) | Run all eight actions locally and verify a synthetic 27-second export. |
+| [Review an edit](docs/review.md) · [Synthetic popup](examples/review/popup.json) | Reproduce a two-frame leak, inspect a correction and verify both encoded views. |
 | [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
 | [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
 | [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
@@ -97,6 +98,17 @@ roshcut render clip.mp4 --plan draft.roshcut/draft.plan.json \
 ```
 
 Open `rendered.roshcut/video.mp4` and check every private label during transitions. The renderer follows the supplied rectangles. It cannot tell when a moving label escapes them. Keep the executed plan, manifest and captions private.
+
+## Check moving masks
+
+With the vision extra installed, try a one-second synthetic example from the repository root.
+
+```bash
+python examples/review/generate.py
+roshcut review popup.mkv --plan examples/review/popup.json -o check.roshcut
+```
+
+Open `check.roshcut/review.json` to compare the original gaps and the corrected attempt. The [local reviewer](docs/review.md) can add masks once and recheck a full-resolution candidate. Review every result manually before sharing.
 
 ## Preview a clip
 

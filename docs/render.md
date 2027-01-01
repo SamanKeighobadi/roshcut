@@ -72,4 +72,4 @@ The [subtitle track](../roshcut/planning/subtitles.py) reuses the Persian word g
 
 A privacy box that fits a stationary panel can miss the first two frames of its opening animation. Pause before the control appears, then inspect each position until the panel settles. Check the closing animation too. Measure the label in original oriented pixels and add short overlapping blur actions covering the path. Review the main screen, zoomed view and camera crop in the encoded result. Keep the previous plan for comparison.
 
-A structural pass verifies neither legibility nor complete coverage. Newly typed titles, captions and the SRT can also expose information. All renders require manual review. Automated content review and revision tracking are later milestones.
+A structural pass verifies neither legibility nor complete coverage. Newly typed titles, captions and the SRT can also expose information. All renders require manual review. The [local reviewer](review.md) can check existing label masks, record revisions and hold a failed candidate. Use it with the original recording and plan.
