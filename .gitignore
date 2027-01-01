@@ -22,4 +22,5 @@ output/
 analysis.json
 words.json
 director.json
+render.json
 inspection.json

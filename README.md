@@ -1,12 +1,12 @@
 # RoshCut
 
-RoshCut is a Python command-line tool that turns short Persian talking-head videos into vertical clips. It trims long pauses, cleans up speech, and highlights each Persian word as the speaker says it.
+RoshCut is a Python command-line tool that turns short Persian talking-head videos and screen tutorials into vertical clips. It trims long pauses, cleans up speech, and highlights each Persian word as the speaker says it.
 
 RoshCut runs locally on your CPU using [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and [FFmpeg](https://ffmpeg.org/). The default export is a 1080 × 1920 MP4 at 30 fps with mono audio.
 
 ## Architecture and editing plans
 
-Start with the **[architecture guide](docs/architecture.md)** for diagrams of the current pipeline and the planned rendering workflow. The [Director guide](docs/director.md) follows a screen tutorial from measured observations to a validated draft.
+Start with the **[architecture guide](docs/architecture.md)** for diagrams of the pipeline from analysis through rendering. The [Director guide](docs/director.md) follows a screen tutorial from measured observations to a validated draft.
 
 | Read or try | Purpose |
 | --- | --- |
@@ -14,11 +14,12 @@ Start with the **[architecture guide](docs/architecture.md)** for diagrams of th
 | [Local video analysis](docs/analysis.md) | Find screen changes, camera positions, possible private text and quiet intervals. |
 | [Model adapters](docs/providers.md) | Compare a deterministic mock, a local vision model and the opt-in OpenAI adapter. |
 | [AI Director](docs/director.md) · [Synthetic report](examples/director/desktop.json) | Request evidence, propose several actions, correct conflicts and inspect a draft. |
+| [Render an Edit Plan](docs/render.md) | Run all eight actions locally and verify a synthetic 27-second export. |
 | [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
 | [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
 | [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
 
-Phase 2 supports local media analysis, single-request region suggestions and bounded multi-step editing proposals. The video command still uses the Phase 1 renderer. Applying a plan to video remains future work.
+Phase 2 supports local media analysis, single-request region suggestions and bounded multi-step editing proposals. Use `roshcut render` to apply a reviewed plan. The original `roshcut clip.mp4` shortcut still runs Phase 1.
 
 ## Install on Ubuntu or Debian
 
@@ -85,6 +86,17 @@ roshcut plan inspect tutorial.roshcut/draft.plan.json
 ```
 
 Open `tutorial.roshcut/director.json` to see which tools ran and why the host stopped. Use `--preview` to inspect possible evidence without contacting any provider. See the [Director guide](docs/director.md) for a local model, an explicit hosted budget and human review requirements.
+
+## Render a reviewed plan
+
+Use a draft made for your own recording and its original word timestamps. The synthetic report above describes a different source. To try the whole rendering step without personal footage, follow the [synthetic example](docs/render.md#run-a-reproducible-example-without-a-recording).
+
+```bash
+roshcut render clip.mp4 --plan draft.roshcut/draft.plan.json \
+  --words preview.roshcut/words.json -o rendered.roshcut
+```
+
+Open `rendered.roshcut/video.mp4` and check every private label during transitions. The renderer follows the supplied rectangles. It cannot tell when a moving label escapes them. Keep the executed plan, manifest and captions private.
 
 ## Preview a clip
 

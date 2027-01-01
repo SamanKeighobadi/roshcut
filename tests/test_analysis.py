@@ -337,3 +337,25 @@ def test_analyzer_report_can_drive_offline_director(demo, tmp_path):
     assert all(a.type != "cut" for a in plan.actions)
     trace = json.loads((dest / "director.json").read_text())
     assert trace["review_required"] and not trace["overview"]["ocr_on_all_samples"]
+    words = tmp_path / "words.json"
+    words.write_text('[{"text":"Desktop","start":0.1,"end":0.7}]')
+    result = tmp_path / "render.roshcut"
+    assert (
+        main(
+            [
+                "render",
+                str(demo),
+                "--plan",
+                str(dest / "draft.plan.json"),
+                "--words",
+                str(words),
+                "-o",
+                str(result),
+            ]
+        )
+        == 0
+    )
+    assert (result / "video.mp4").stat().st_size > 0
+    assert json.loads((result / "render.json").read_text())["schedule"] == json.loads(
+        (dest / "inspection.json").read_text()
+    )

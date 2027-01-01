@@ -2,7 +2,7 @@
 
 [Architecture](architecture.md) · [Generated JSON Schema](../schemas/edit-plan-v1.json) · [Python models](../roshcut/planning/schema.py)
 
-An Edit Plan describes edits for one source. Phase 2.1 validates the document and computes a schedule. It does **not** open the video, detect objects, generate media or apply effects. The existing `roshcut clip.mp4` command still runs Phase 1.
+An Edit Plan describes edits for one source. The planning commands validate the document and compute a schedule without opening a recording. [Phase 2.5](render.md) applies that schedule to a local video with `roshcut render`. The existing `roshcut clip.mp4` command still runs Phase 1.
 
 ## Inspect a plan
 
@@ -84,7 +84,7 @@ The two IDs must be different and declared in `regions`. The webcam shape is `ci
 
 All actions require `id`, `type`, `start_frame` and `end_frame`. An optional `reason` can explain an editorial choice. Use nonblank text of up to 240 characters for reasons and display strings. Never record the sensitive value being masked in a reason.
 
-| Type | Additional fields | Intended effect at execution |
+| Type | Additional fields | Effect at execution |
 | --- | --- | --- |
 | `cut` | None | Remove source video and audio together. |
 | `zoom` | `target`, `scale` greater than 1 and at most 4 | Magnify the main view around the region center. |
@@ -109,7 +109,7 @@ The schedule describes **when** an action is active. The validated plan retains 
 
 `init`, `schema` and `inspect` print JSON. `validate` prints a short confirmation. Exit codes are 0 for success, 1 for invalid data or file errors and 2 for CLI usage errors. Diagnostics go to stderr. Plan tools read UTF-8 JSON with a 2 MiB limit and reject duplicate keys, non-finite numbers, unknown fields and unknown action types.
 
-The exported schema catches structural mistakes in editors and integrations. Run the Python validator for semantic checks, including references, conflicts, geometry and total duration. It validates the supplied metadata without probing the video. A future executor must check the actual recording and reject plans that reference a different source.
+The exported schema catches structural mistakes in editors and integrations. Run the Python validator for semantic checks, including references, conflicts, geometry and total duration. It validates the supplied metadata without probing the video. The [executor](render.md#input-and-clock-checks) checks the actual recording against the oriented dimensions and normalized clock. Supply a trusted `--source-sha256` to distinguish recordings with identical metadata.
 
 | Symptom | Fix |
 | --- | --- |

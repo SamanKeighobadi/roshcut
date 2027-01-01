@@ -100,4 +100,8 @@ roshcut director examples/director/desktop.json --max-calls 2 -o limited.roshcut
 
 A real CPU run with SmolVLM 256M Instruct Q8_0 and llama.cpp build 13866 selected three tools, requested a draft and returned a valid proposal for the synthetic report. It chose a camera layout, one zoom, one highlight and one cut. The host added the mask. The five exchanges took about 4.6 seconds in total on a warm local server.
 
-A small model can favor the first listed option. Reordering candidates can change its choice without changing the source. Keep model validity, editing quality and privacy coverage as separate checks. Test hosted behavior separately before relying on its latency or cost. Direct pixel inspection, semantic transcript interpretation, rendering and automatic review remain future work.
+A small model can favor the first listed option. Reordering candidates can change its choice without changing the source. Keep model validity, editing quality and privacy coverage as separate checks. Test hosted behavior separately before relying on its latency or cost. Direct pixel inspection, semantic transcript interpretation and automatic review remain future work.
+
+## Render after review
+
+Inspect the source at the start and end of each proposed blur. A popup may travel farther than the sampled positions suggest. Look for an embedded camera inside the proposed screen bounds. Save corrections to a separate plan so the original decisions remain available for comparison. Run the [local executor](render.md) with the original recording and the reviewed plan. The Director cannot start a render or approve publication.

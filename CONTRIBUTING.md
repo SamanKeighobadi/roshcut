@@ -31,6 +31,8 @@ For adapter changes, run `pytest -q tests/test_providers.py` and the [offline ro
 
 For Director changes, run the [offline example](docs/director.md#run-the-offline-example) and `pytest -q tests/test_director.py`. Check the moving mask between observations, correction of overlapping zooms and a budget stop without a draft. Treat raw model replies, private briefs and input paths as sensitive. Update the tool and prompt versions when their contracts change.
 
+For rendering changes, run `pytest -q tests/test_render.py` and the [synthetic tutorial](docs/render.md#run-a-reproducible-example-without-a-recording). Check the encoded media, subtitle boundaries and manifest against the inspection schedule. Test failure cleanup and moving masks on every derived view.
+
 For contract changes, edit the [Python models](roshcut/planning/schema.py) first, regenerate the schema and review the diff before running the tests.
 
 ```bash

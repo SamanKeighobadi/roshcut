@@ -5,9 +5,10 @@
 ## Available
 
 - **Phase 1 · Local CLI.** The pipeline reads a short recording, extracts speech, optionally transcribes Persian, trims quiet intervals, cleans audio and renders a portrait MP4. Review the transcript and framing before publication. A center crop can discard essential parts of a desktop capture.
-- **Phase 2.1 · Edit Plan 1.0.** Create plans, import Phase 1 cuts, validate the contract, export JSON Schema and inspect output timing. Run the two example plans without a media file, credentials or model downloads. The renderer does not yet consume a plan.
+- **Phase 2.1 · Edit Plan 1.0.** Create plans, import Phase 1 cuts, validate the contract, export JSON Schema and inspect output timing. Run the two example plans without a media file, credentials or model downloads.
 - **Phase 2.2 · [Local analysis](analysis.md).** The CPU analyzer reports screen changes, sampled frames, camera estimates, optional OCR, privacy candidates, audio gaps and word timing. The synthetic desktop test covers rotation, a one-frame popup, a moving label and bounded sampling. Coverage remains partial. Human review is required.
-- **Phase 2.4 · [Director](director.md).** A bounded loop selects numeric evidence, proposes a camera layout and timed edits, protects sampled privacy candidates and validates the whole plan. The scripted test repairs an overlapping zoom and verifies stopping at the call limit. A real CPU model completed the synthetic example. Rendering and visual review remain open.
+- **Phase 2.4 · [Director](director.md).** A bounded loop selects numeric evidence, proposes a camera layout and timed edits, protects sampled privacy candidates and validates the whole plan. The scripted test repairs an overlapping zoom and verifies stopping at the call limit. A real CPU model completed the synthetic example.
+- **Phase 2.5 · [Execution](render.md).** Render all eight actions on the inspection schedule. Tests decode synthetic exports to check frame boundaries, protected copies, captions, sound cues and mutes. The tutorial example produces 810 frames. Every render needs human review.
 
 ## In progress
 
@@ -17,7 +18,6 @@
 
 | Phase | Deliverable | Evidence needed to call it complete |
 | --- | --- | --- |
-| 2.5 · Execution | Render a validated plan using the shared timeline | Match event boundaries and output frame counts. Verify crop, facecam, masks, caption overrides, mutes and cue timing. Fail explicitly on unavailable features. |
 | 2.6 · Review | Bounded preview, revision and export checks | A deliberate privacy leak or clipped caption blocks automatic release. Recheck full-resolution masks after a revision. |
 | 2.7 · Preferences | Opt-in profiles, repeatable templates and corrections | Explicit instructions override defaults. Privacy remains enforced. Users can inspect and remove stored preferences. |
 
@@ -29,4 +29,6 @@ A later web editor could offer a timeline, manual caption correction, template s
 
 ## Next experiment
 
-Compare fresh synthetic scenes on the local model and, when authorized, the hosted adapter. Report latency, actual billing, invalid replies and missed privacy candidates separately. Keep personal recordings out of fixtures. For Phase 2.5, render the synthetic Director draft using the shared schedule. Check frame counts after cuts and confirm that the moving label stays covered on the screen and in every copy during zooms.
+Compare fresh synthetic scenes on the local model and, when authorized, the hosted adapter. Report latency, actual billing, invalid replies and missed privacy candidates separately. Keep personal recordings out of fixtures.
+
+For Phase 2.6, deliberately omit two frames of coverage as a synthetic label slides into view. Check whether a reviewer can flag the exact interval on the encoded screen and camera copies, request a revision, and verify the corrected full-resolution export. Repeat with a clipped caption and exercise the retry limit.

@@ -2,6 +2,7 @@
 
 import json
 import subprocess as sp
+from contextlib import contextmanager
 
 import numpy as np
 from PIL import Image
@@ -86,6 +87,54 @@ def render(source, dest, sound, spans, captions, width, zoom, clean, preset):
         "rawvideo",
         "pipe:1",
     ]
+    size = width * height * 3
+    dx, dy = (1 - 1 / zoom) * width / 2, (1 - 1 / zoom) * height / 2
+    box = (dx, dy, width - dx, height - dy)
+    idx = 0
+    data = None
+    count = sum(s.length for s in spans)
+    with (
+        sp.Popen(decoder, stdout=sp.PIPE) as reader,
+        encode(dest, sound, width, height, count, preset, clean) as writer,
+    ):
+        try:
+            for n in range(spans[-1].stop):
+                raw = reader.stdout.read(size)
+                if len(raw) == size:
+                    data = raw
+                elif raw or data is None or spans[-1].stop - n > FPS // 4:
+                    raise ValueError(
+                        "Unexpected video end. Check that audio and video durations match"
+                    )
+                if n >= spans[idx].stop:
+                    idx += 1
+                span = spans[idx]
+                if n < span.first:
+                    continue
+                frame = Image.frombytes("RGB", (width, height), data)
+                if zoom > 1 and idx % 2:
+                    frame = frame.resize(frame.size, Image.Resampling.BICUBIC, box=box)
+                if captions:
+                    captions.paint(frame, (span.offset + n - span.first) / FPS)
+                writer.write(frame.tobytes())
+        finally:
+            reader.stdout.close()
+    if reader.returncode:
+        raise RuntimeError("FFmpeg decode failed")
+
+
+def speech_filter(count):
+    return (
+        "highpass=f=80,afftdn=nr=9:nf=-55:tn=1,"
+        "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120,"
+        "loudnorm=I=-14:TP=-1.5:LRA=11,"
+        f"aresample={RATE},apad,atrim=end_sample={count * SPF},asetpts=N/SR/TB"
+    )
+
+
+@contextmanager
+def encode(dest, sound, width, height, count, preset, clean=False):
+    """Stream RGB24 frames to the same H.264 and AAC muxer for both editing paths."""
     encoder = [
         *FF,
         "-f",
@@ -120,49 +169,24 @@ def render(source, dest, sound, spans, captions, width, zoom, clean, preset):
         "-ar",
         str(RATE),
     ]
-    count = sum(s.length for s in spans)
     if clean:
-        encoder += [
-            "-af",
-            (
-                "highpass=f=80,afftdn=nr=9:nf=-55:tn=1,"
-                "acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120,"
-                "loudnorm=I=-14:TP=-1.5:LRA=11,"
-                f"aresample={RATE},apad,atrim=end_sample={count * SPF},asetpts=N/SR/TB"
-            ),
-        ]
+        encoder += ["-af", speech_filter(count)]
     encoder += ["-movie_timescale", str(RATE), "-movflags", "+faststart", str(dest)]
-    size = width * height * 3
-    dx, dy = (1 - 1 / zoom) * width / 2, (1 - 1 / zoom) * height / 2
-    box = (dx, dy, width - dx, height - dy)
-    idx = 0
-    data = None
-    with sp.Popen(decoder, stdout=sp.PIPE) as reader, sp.Popen(encoder, stdin=sp.PIPE) as writer:
+    with sp.Popen(encoder, stdin=sp.PIPE) as writer:
         try:
-            for n in range(spans[-1].stop):
-                raw = reader.stdout.read(size)
-                if len(raw) == size:
-                    data = raw
-                elif raw or data is None or spans[-1].stop - n > FPS // 4:
-                    raise ValueError(
-                        "Unexpected video end. Check that audio and video durations match"
-                    )
-                if n >= spans[idx].stop:
-                    idx += 1
-                span = spans[idx]
-                if n < span.first:
-                    continue
-                frame = Image.frombytes("RGB", (width, height), data)
-                if zoom > 1 and idx % 2:
-                    frame = frame.resize(frame.size, Image.Resampling.BICUBIC, box=box)
-                if captions:
-                    captions.paint(frame, (span.offset + n - span.first) / FPS)
-                writer.stdin.write(frame.tobytes())
+            yield writer.stdin
         finally:
-            reader.stdout.close()
             writer.stdin.close()
-    if reader.returncode or writer.returncode:
-        raise RuntimeError("FFmpeg render failed")
+    if writer.returncode:
+        raise RuntimeError("FFmpeg encode failed")
     video, audio = inspect(dest)
-    if int(video["nb_frames"]) != count or abs(float(audio["duration"]) - count / FPS) > 0.05:
-        raise RuntimeError("Audio/video duration check failed")
+    if (
+        (video["width"], video["height"]) != (width, height)
+        or video["codec_name"] != "h264"
+        or video["avg_frame_rate"] != f"{FPS}/1"
+        or int(video["nb_frames"]) != count
+        or audio["codec_name"] != "aac"
+        or int(audio["sample_rate"]) != RATE
+        or abs(float(audio["duration"]) - count / FPS) > 1 / FPS
+    ):
+        raise RuntimeError("Encoded media does not match the output schedule")
