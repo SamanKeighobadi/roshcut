@@ -36,11 +36,14 @@ For rendering changes, run `pytest -q tests/test_render.py` and the [synthetic t
 
 For review changes, run `pytest -q tests/test_review.py` and the [two-frame example](docs/review.md#reproduce-a-two-frame-leak). Confirm both copies are inspected, a failed revision retains no preview and every result requires manual review.
 
+For profile changes, run `pytest -q tests/test_profiles.py` and the [offline profile example](docs/preferences.md#try-a-profile-offline). Check request isolation, preserved masks and mutes, deletion, legacy compatibility and a styled review with a repair.
+
 For contract changes, edit the [Python models](roshcut/planning/schema.py) first, regenerate the schema and review the diff before running the tests.
 
 ```bash
 roshcut plan schema > schemas/edit-plan-v1.json
-git diff -- schemas/edit-plan-v1.json
+roshcut plan schema --version 1.1 > schemas/edit-plan-v1.1.json
+git diff -- schemas/edit-plan-v1.json schemas/edit-plan-v1.1.json
 ```
 
 Document the compatibility decision before accepting a new version. Include a success case and a rejection case for each new action. Inspect timing before, across and after a cut. A passing schema check alone cannot verify a rendered frame.

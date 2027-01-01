@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import Field
 
 from ..timeline import FPS
-from .schema import Cut, EditPlan, NonNegative, Positive, Record, Source
+from .schema import Cut, EditPlan, NonNegative, Positive, Record, Source, StyledEditPlan
 
 MAX_BYTES = 2 * 1024 * 1024
 
@@ -46,7 +46,10 @@ def _read(path: Path):
 
 def parse_plan(data: str | bytes) -> EditPlan:
     raw = data.encode() if isinstance(data, str) else data
-    return EditPlan.model_validate(decode_json(raw))
+    data = decode_json(raw)
+    if isinstance(data, dict) and data.get("version") == "1.1":
+        return StyledEditPlan.model_validate(data)
+    return EditPlan.model_validate(data)
 
 
 def load_plan(path: Path) -> EditPlan:

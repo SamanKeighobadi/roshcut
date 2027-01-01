@@ -16,7 +16,8 @@ from .schema import EditPlan, Source, json_schema
 def main(argv):
     parser = argparse.ArgumentParser(prog="roshcut plan", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("schema", help="Print the JSON Schema for Edit Plan 1.0")
+    schema = commands.add_parser("schema", help="Print a versioned Edit Plan schema")
+    schema.add_argument("--version", choices=["1.0", "1.1"], default="1.0")
     init = commands.add_parser("init", help="Write a starter plan to stdout")
     init.add_argument("--source-id", default="clip")
     init.add_argument("--width", type=int, required=True, help="Oriented input width in pixels")
@@ -28,7 +29,7 @@ def main(argv):
     args = parser.parse_args(argv)
     try:
         if args.command == "schema":
-            data = json_schema()
+            data = json_schema(args.version)
         elif args.command == "init":
             source = Source(
                 id=args.source_id, width=args.width, height=args.height, frames=args.frames, fps=FPS

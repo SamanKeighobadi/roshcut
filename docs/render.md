@@ -2,7 +2,7 @@
 
 [Architecture](architecture.md) · [Plan reference](edit-plan.md) · [Director guide](director.md) · [Decision 007](decisions/007-plan-execution.md)
 
-Phase 2.5 renders one version 1.0 plan locally. It uses FFmpeg, Pillow and NumPy from the [base installation](../README.md#install-on-ubuntu-or-debian). Rendering makes no provider requests, loads no speech model and downloads no assets. The original video, approved plan and any source word timestamps are separate explicit inputs.
+The local renderer accepts Edit Plan 1.0 and [1.1](edit-plan.md#style-and-compatibility). It uses FFmpeg, Pillow and NumPy from the [base installation](../README.md#install-on-ubuntu-or-debian). Rendering makes no provider requests, loads no speech model and downloads no assets. The original video, approved plan and any source word timestamps are separate explicit inputs.
 
 ## From draft to MP4
 
@@ -42,7 +42,7 @@ The plan exercises all eight commands and leaves **810 frames, or 27 seconds**. 
 
 ## Input and clock checks
 
-- The plan sets both output dimensions, the caption mode, layout and speech cleanup. The CLI accepts `--preset veryfast`, `fast` or `medium` for H.264 encoding. Use `--font` for an installed font file with appropriate script coverage.
+- The plan sets both output dimensions, the caption mode, layout and speech cleanup. The CLI accepts `--preset veryfast`, `fast` or `medium` for H.264 encoding. Use `--font` for an installed font file with appropriate script coverage. It takes precedence over the plan font. Use the same override during review.
 - The executor verifies dimensions after right-angle display rotation and uses the first non-cover video stream. The plan describes the FFmpeg-normalized 30 fps source. Variable frame rate inputs use this same clock.
 - For audio, the first track is aligned to zero and converted to mono 48 kHz PCM. The plan frame count must equal the rounded PCM length divided by 1,600. Missing video frames fail. Up to seven extra normalized video frames beyond the audio clock are discarded and the measured count is recorded.
 - For video-only inputs the normalized frame count must match exactly. A silent track carries any requested effects. The executor checks the duration before allocating silence.
@@ -57,7 +57,7 @@ The [executor](../roshcut/planning/executor.py) calls the same scheduler as `pla
 | --- | --- |
 | `cut` | Drop video and matching PCM together. Fade up to 10 ms inside each retained side of the join. |
 | `blur` | Gaussian blur inside the exact source rectangle, before producing the screen or any camera copy. The radius is in original pixels. |
-| `zoom` | Ease into and out of the specified scale over up to six output frames per side. Pan toward the target center while constraining the viewport to the available source. |
+| `zoom` | Ease into and out of the specified scale over up to six output frames per side by default. A 1.1 style can change the ramp. Pan toward the target center while constraining the viewport to the available source. |
 | `highlight` | Clip the rectangle to the current viewport and project the visible part through the same transform as the screen. A region outside a particular crop has no visible outline. |
 | `title` | Fit a heading at the top. Excessively long text that cannot fit fails the render. |
 | `caption` | Replace regular caption groups during the interval in both the burned track and SRT. Split words at the boundary when only part of a word is overridden. Audio stays unchanged. |

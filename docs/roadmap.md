@@ -10,16 +10,11 @@
 - **Phase 2.4 · [Director](director.md).** A bounded loop selects numeric evidence, proposes a camera layout and timed edits, protects sampled privacy candidates and validates the whole plan. The scripted test repairs an overlapping zoom and verifies stopping at the call limit. A real CPU model completed the synthetic example.
 - **Phase 2.5 · [Execution](render.md).** Render all eight actions on the inspection schedule. Tests decode synthetic exports to check frame boundaries, protected copies, captions, sound cues and mutes. The tutorial example produces 810 frames. Every render needs human review.
 - **Phase 2.6 · [Local review](review.md).** Check moving labels against full-resolution encoded copies and allow one additive revision. A synthetic two-frame exposure appears in both views and clears after correction. Oversized text and ineffective revisions block the candidate. Semantic review and automatic approval remain outside this milestone.
+- **Phase 2.7 · [Profiles and corrections](preferences.md).** Use local templates, typed overrides and opt-in learning from two plan revisions. The host resolves settings into Edit Plan 1.1. Tests cover two distinct source layouts, protected edits, provider isolation, deletion and a styled re-render.
 
 ## In progress
 
 **Phase 2.3 · [Provider adapters](providers.md).** The mock, local llama.cpp and opt-in OpenAI adapters share one constrained decision format. The same synthetic fixture passed offline tests for all three routes, including simulated HTTP. A real CPU model also produced a validated draft. A live hosted check and a comparison across different scenes remain open.
-
-## Planned stages
-
-| Phase | Deliverable | Evidence needed to call it complete |
-| --- | --- | --- |
-| 2.7 · Preferences | Opt-in profiles, repeatable templates and corrections | Explicit instructions override defaults. Privacy remains enforced. Users can inspect and remove stored preferences. |
 
 ## Later product work
 
@@ -31,4 +26,4 @@ A later web editor could offer a timeline, manual caption correction, template s
 
 Compare fresh synthetic scenes on the local model and, when authorized, the hosted adapter. Report latency, actual billing, invalid replies and missed privacy candidates separately. Keep personal recordings out of fixtures.
 
-For Phase 2.7, apply a saved framing preference to two synthetic tutorials. Verify an explicit instruction takes precedence, a profile cannot remove a required mask, and deleting the profile restores the baseline draft.
+A proposed local interface could start with a single task. Let an editor compare a baseline and a styled plan, override a preference, see which privacy checks need attention and choose a revision for manual review. Preserve the existing CLI as the execution boundary.

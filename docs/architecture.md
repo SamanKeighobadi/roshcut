@@ -1,6 +1,6 @@
 # RoshCut architecture
 
-**Reading guide** · [Phase journal](phases.md) · [Review](review.md) · [Rendering](render.md) · [Director guide](director.md) · [Model adapters](providers.md) · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
+**Reading guide** · [Profiles](preferences.md) · [Phase journal](phases.md) · [Review](review.md) · [Rendering](render.md) · [Director guide](director.md) · [Model adapters](providers.md) · [Local analysis](analysis.md) · [Edit Plan reference](edit-plan.md) · [AI Director design](ai-director.md) · [Decision records](decisions/README.md) · [Roadmap](roadmap.md)
 
 An editor needs to decide **what should happen** and **how to produce the frames and sound**. RoshCut records the first part in a versioned Edit Plan. The renderer owns the second part. A human, a deterministic rule, and a multimodal model can all propose the same plan.
 
@@ -8,7 +8,7 @@ A typical example is a tutorial where the speaker turns off Wi-Fi. A viewer need
 
 ## What runs today
 
-The seven commands share a normalized 30 fps source clock. An operator starts execution explicitly with a recording and a plan. The same schedule drives inspection and rendering.
+All editing commands share a normalized 30 fps source clock. Profiles store reusable settings independently of any recording. An operator starts execution explicitly with a recording and a plan. The same schedule drives inspection and rendering.
 
 ```mermaid
 flowchart TD
@@ -52,7 +52,7 @@ flowchart TD
         Report --> Catalog[Build evidence catalog and required masks]
         Catalog --> Loop[Budgeted requests and corrections]
         Brief[Operator brief] --> Loop
-        Loop -->|Accepted draft| P
+        Loop -->|Default draft| P
         Loop --> Trace[Private director.json]
     end
     subgraph Execution["Phase 2.5 · Local render"]
@@ -71,11 +71,20 @@ flowchart TD
         Measure --> Record[Report and revision plans]
         Measure -->|No blocking findings| Candidate[Private candidate for manual review]
     end
+    subgraph LocalPreferences["Phase 2.7 · Opt-in preferences"]
+        Profile[Local profile and template] --> Resolve[Resolve per-job settings]
+        Override[Typed job overrides] --> Resolve
+        Loop -->|Accepted draft with preferences| Style[Apply host settings]
+        Resolve --> Style
+        H -->|Explicit restyling| Style
+        Style -->|Validate version 1.1| P
+        Style -->|Director jobs| Trace
+    end
 ```
 
 | Responsibility | Code today | Output or boundary |
 | --- | --- | --- |
-| Local orchestration | [cli.py](../roshcut/cli.py) | Routes edit, plan, analyze, provider, director, render and review commands |
+| Local orchestration | [cli.py](../roshcut/cli.py) | Routes edit, plan, analyze, provider, director, profile, render and review commands |
 | Decode, filter and encode | [media.py](../roshcut/media.py) | FFmpeg subprocesses, 48 kHz mono audio, H.264 and AAC |
 | Word timestamps and Persian text | [captions.py](../roshcut/captions.py) | Faster-Whisper or reviewed JSON, Pillow + RAQM, SRT |
 | Shared clock | [timeline.py](../roshcut/timeline.py) | Kept spans, remapped words, PCM cuts with fades |
@@ -98,6 +107,7 @@ flowchart TD
 | Visual composition | [composite.py](../roshcut/planning/composite.py) | Source masks, crop, zoom, projected highlights, camera and titles |
 | Timed text | [subtitles.py](../roshcut/planning/subtitles.py) | Shared caption groups for burned text and SRT |
 | Audio mix | [mix.py](../roshcut/planning/mix.py) | Cut and clean speech, add local cues, enforce mutes and measure levels |
+| Profile resolution | [memory.py](../roshcut/ai/memory.py), [profile_cli.py](../roshcut/ai/profile_cli.py) | Local settings, portable corrections and a validated 1.1 plan |
 | Review host | [reviewer.py](../roshcut/ai/reviewer.py) | Bounded correction, findings, private staging and stop decisions |
 | Label tracking | [tracking.py](../roshcut/vision/tracking.py) | Source patches and shifts on the kept timeline |
 | Encoded verification | [verification.py](../roshcut/vision/verification.py) | Per-view detail measurements after compression |
@@ -166,6 +176,31 @@ flowchart TD
 ```
 
 For example, the [synthetic report](../examples/director/desktop.json) contains two nearby changes. Zooming on both produces overlapping actions. The host rejects that draft, gives the provider a bounded chance to revise it and writes only a validated result. The host retains masks even when the provider skips all optional edits. The [Director guide](director.md) documents exact bounds, file formats and stop reasons. [Decision 006](decisions/006-director-loop.md) records the trade-offs.
+
+## Local preferences
+
+The [profile command](preferences.md) stores only explicit fields and a template name. A Director job can select this file before inference. The provider receives exactly the same choices, brief and numeric evidence as a job without preferences. Only the local host applies the settings after it has a valid proposal. A free-form brief guides the provider. A typed job override determines the exact value.
+
+```mermaid
+flowchart TD
+    Template[Built-in template] --> Resolve[Resolve each field and record its origin]
+    File[Explicit profile] --> Resolve
+    Job[One-time settings] --> Resolve
+    Draft[Validated Director proposal] --> Pace[Keep or shorten selected cuts]
+    Resolve --> Pace
+    Pace --> Apply[Apply presentation choices]
+    Existing[Existing plan with fixed cuts] --> Apply
+    Resolve --> Apply
+    Apply --> Gate{Protected actions and regions unchanged?}
+    Gate -->|No| Reject[Stop]
+    Gate -->|Yes| Plan[Revalidate Edit Plan 1.1]
+    Plan --> Check[Review using stored crop and style]
+    Pair[Two selected revisions] --> Diff[Compare portable settings]
+    Diff -->|Preview| Operator[Operator]
+    Operator -->|Explicit save| File
+```
+
+A profile cannot request a new cut, change a mask, move a source box or grant publication rights. Display choices can still change which content is visible. The renderer and reviewer share one crop function, including the resolved zoom ramp. The reviewer keeps the style when it adds masks. [Decision 009](decisions/009-profile-resolution.md) explains why style travels with the plan. Profile updates never modify existing plans.
 
 ## Target architecture
 
@@ -280,7 +315,8 @@ The [review guide](review.md#algorithm-and-bounds) documents thresholds and blin
 | `words.json` | Original seconds | ASR or human correction | Captions, silence protection and optional analysis alignment |
 | `analysis.json` and optional PNGs | Original frames | Local analyzer | Human review, one-shot selection and numeric Director inputs |
 | `timeline.json` | Original and edited frames | Phase 1 | Importer or human review |
-| `*.plan.json` | Original frames | Author, adapter host or Director | Strict validator |
+| `*.profile.json` | Independent of media | Explicit profile command | Local resolver only |
+| `*.plan.json` | Original frames | Author, adapter host, Director or profile application | Strict versioned validator |
 | Inspection JSON | Both frame spaces | Scheduler | Debugging and comparison |
 | `director.json` | Original frames and request sequence | Director host | Private review of tool use, limits, rejections and accepted choices |
 | `captions.srt` | Edited milliseconds | Caption grouper | Subtitle player |
@@ -293,12 +329,11 @@ The source ID is a logical identifier. The executor records a source fingerprint
 
 ### Proposed modules
 
-The Phase 1 files, `planning/`, `vision/`, model adapters and the first Director loop ship today. Add the following modules with their first working behavior.
+The table below lists possible additions to the shipped CLI, planner, analysis, Director, review and profile modules.
 
 | Proposed module | Responsibility |
 | --- | --- |
 | `tools/` | Typed frame, audio, transcript and preview operations with host-enforced limits |
-| `ai/memory.py` | Inspectable, opt-in editing preferences |
 | `templates/`, `prompts/` | Versioned tutorial, talking-head and podcast defaults, Director and reviewer instructions |
 
 A future web interface or queue worker can submit the same local job contract. Keeping model providers behind adapters and FFmpeg behind the execution boundary allows new clients to share the same validation rules.

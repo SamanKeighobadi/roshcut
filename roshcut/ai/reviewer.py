@@ -7,9 +7,10 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from ..planning import EditPlan, inspect_plan, kept_spans, load_plan
-from ..planning.composite import Compositor, rect, viewport
+from ..planning import inspect_plan, kept_spans, load_plan
+from ..planning.composite import Compositor, rect
 from ..planning.executor import _digest, execute
+from ..planning.schema import style_for
 from ..planning.subtitles import TextOverflow, label
 from ..vision.tracking import track
 from ..vision.verification import verify
@@ -101,7 +102,7 @@ def revise(plan, missed):
             }
         )
     try:
-        return EditPlan.model_validate(data)
+        return type(plan).model_validate(data)
     except ValidationError:
         return None
 
@@ -117,8 +118,7 @@ def layout_notes(plan, events):
     for a, start, end in events:
         if a.type != "zoom":
             continue
-        target = comp.regions[a.target]
-        peak = viewport(comp.bounds, comp.screen_size, (a, start, end), target, (start + end) // 2)
+        peak = comp.screen_crop((a, start, end), (start + end) // 2)
         if not contains(peak, regions[a.target]):
             notes.append(
                 {
@@ -192,7 +192,7 @@ def review(source, plan_path, dest, *, words=None, font=None, max_revisions=1, s
             attempt = {"revision": i, "plan_sha256": _digest(path), "findings": []}
             report["attempts"].append(attempt)
             events = events_for(plan)
-            problem = inspect_text(plan, events, font)
+            problem = inspect_text(plan, events, style_for(plan).font_file(font))
             if problem:
                 attempt["findings"].append(problem)
                 report["stop"] = "text_overflow"

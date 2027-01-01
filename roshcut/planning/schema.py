@@ -1,4 +1,4 @@
-"""Provider-independent Edit Plan 1.0. All intervals use the original 30 fps clock."""
+"""Provider-independent Edit Plans 1.0 and 1.1. All intervals use the original 30 fps clock."""
 
 from typing import Annotated, Literal
 
@@ -177,8 +177,43 @@ class EditPlan(Record):
         return self
 
 
-def json_schema():
+class Style(Record):
+    """Portable display settings. Font names select local, allowlisted files."""
+
+    accent: Literal["gold", "mint", "sky", "peach"] = "gold"
+    font: Literal["auto", "vazirmatn", "noto_arabic", "dejavu"] = "auto"
+    camera_position: Literal["left", "center", "right"] = "center"
+    zoom_ramp_frames: int = Field(default=6, ge=1, le=30)
+
+    @property
+    def color(self):
+        return {"gold": "#ffda44", "mint": "#64f3c3", "sky": "#77d5ff", "peach": "#ffb394"}[
+            self.accent
+        ]
+
+    def font_file(self, override):
+        if override is not None:
+            return override
+        return {
+            "auto": None,
+            "vazirmatn": "Vazirmatn-Bold.ttf",
+            "noto_arabic": "NotoSansArabic-Bold.ttf",
+            "dejavu": "DejaVuSans-Bold.ttf",
+        }[self.font]
+
+
+class StyledEditPlan(EditPlan):
+    version: Literal["1.1"]
+    style: Style
+
+
+def style_for(plan):
+    return plan.style if isinstance(plan, StyledEditPlan) else Style()
+
+
+def json_schema(version="1.0"):
+    model = {"1.0": EditPlan, "1.1": StyledEditPlan}[version]
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        **EditPlan.model_json_schema(),
+        **model.model_json_schema(),
     }

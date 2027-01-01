@@ -55,12 +55,16 @@ A new directory contains a private `review.json`, resolved revision plans and at
 
 ## Algorithm and bounds
 
-1. Validate Edit Plan 1.0 and preflight explicit display text. A review accepts up to 9,000 normalized frames and a source area up to 3,840 × 2,160 pixels. The executor checks media and the shared schedule. Each attempt renders a full-resolution preview into private temporary storage.
+1. Validate Edit Plan 1.0 or 1.1 and preflight explicit display text. A review accepts up to 9,000 normalized frames and a source area up to 3,840 × 2,160 pixels. The executor checks media and the shared schedule. Each attempt renders a full-resolution preview into private temporary storage.
 2. Use each surviving blur's midpoint as its reference. Consider up to eight labels, each 12–512 pixels wide and 8–96 high. Include six frames on either side, with at most 360 frames per window and 600 summed across windows. Large transition masks can still protect a match even when excluded as tracking references.
 3. Select up to two high-detail grayscale patches per reference, each at most 96 × 32. Search within 160 horizontal and 200 vertical pixels using normalized template correlation of at least 0.75. Skip cut frames. Keep the pixels in memory. Newly introduced private items without a matching blur are outside this check.
 4. Project the matched patch through the actual zoom and camera transforms. Decode the MP4 over at most 64 grouped windows. For a fully visible, sufficiently large patch, compare the high-frequency component of source and output. A retained contrast coefficient of 0.18 or more triggers a finding. These thresholds are heuristics. The `patches` counts are per patch and view. Partial, uncertain and off-screen samples are separate from measured attenuation.
 5. For consecutive gaps, translate the original box along the observed path. Add four pixels of spatial margin and one frame at each end, clipped to source bounds. Add at most 16 new blur actions with radius at least 16. Revalidate the entire plan and recheck the same matches on a new encode. Existing actions remain intact.
 6. Stop on text overflow, residual detail without a geometric repair, exhausted budget or plan limits. The only possible retained media is a candidate for human review. Failed encodes and unresolved previews are removed on normal job exit.
+
+## Reviewing styled plans
+
+The [profile command](preferences.md) records presentation choices in the plan. Review uses the same camera placement and zoom ramp as the renderer. The automatic revision retains those choices. A change to a profile on disk has no effect on a pending review. Apply the profile to a new plan to test a different presentation.
 
 ## Human review checklist
 

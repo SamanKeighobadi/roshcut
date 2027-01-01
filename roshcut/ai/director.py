@@ -9,6 +9,7 @@ from pydantic import Field, ValidationError
 from ..planning import EditPlan, parse_plan
 from ..planning.io import decode_json
 from ..planning.schema import Record
+from .memory import Resolution, personalize
 from .providers import Settings, chat
 from .tools import Catalog, Option
 
@@ -146,6 +147,7 @@ def direct(
     settings: Settings | None = None,
     limits: Limits | None = None,
     brief: str = DEFAULT_BRIEF,
+    preferences: Resolution | None = None,
 ) -> Result:
     """Only requested tools release observations. Bind privacy masks independently."""
     settings = settings or Settings()
@@ -173,9 +175,15 @@ def direct(
     drafting = False
 
     def finish(reason, plan=None):
+        local = {}
+        if preferences is not None:
+            local["preferences"] = preferences.summary()
+            if plan is not None:
+                plan = personalize(plan, preferences, director=True)
         return Result(
             plan,
             {
+                **local,
                 "version": VERSION,
                 "provider": provider,
                 "model": model,

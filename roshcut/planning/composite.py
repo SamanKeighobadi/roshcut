@@ -5,6 +5,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from .schema import style_for
 from .subtitles import label
 
 GOLD = "#ffda44"
@@ -14,7 +15,7 @@ def rect(r):
     return r.x, r.y, r.x + r.width, r.y + r.height
 
 
-def viewport(bounds, size, zoom, target, n):
+def viewport(bounds, size, zoom, target, n, ramp_frames=6):
     """Return a source crop with the destination aspect ratio and eased zoom."""
     x, y, r, b = bounds
     width, height = r - x, b - y
@@ -23,7 +24,7 @@ def viewport(bounds, size, zoom, target, n):
     cx, cy = (x + r) / 2, (y + b) / 2
     if zoom:
         action, start, stop = zoom
-        ramp = min(6, (stop - start + 1) // 2)
+        ramp = min(ramp_frames, (stop - start + 1) // 2)
         u = min(n - start + 1, stop - n, ramp) / ramp
         u = u * u * (3 - 2 * u)
         scale = 1 + (action.scale - 1) * u
@@ -35,7 +36,7 @@ def viewport(bounds, size, zoom, target, n):
     return max(x, left), max(y, top), min(r, left + w), min(b, top + h)
 
 
-def outline(image, box, crop):
+def outline(image, box, crop, color=GOLD):
     x, y, r, b = crop
     left, top, right, bottom = box
     if left >= r or right <= x or top >= b or bottom <= y:
@@ -52,7 +53,7 @@ def outline(image, box, crop):
     draw = ImageDraw.Draw(image)
     stroke = max(2, image.width // 200)
     draw.rectangle(corners, outline="#171627", width=stroke + 2)
-    draw.rectangle(corners, outline=GOLD, width=stroke)
+    draw.rectangle(corners, outline=color, width=stroke)
 
 
 def backdrop(size):
@@ -66,6 +67,7 @@ def backdrop(size):
 
 class Compositor:
     def __init__(self, plan, events, subtitles, font, levels):
+        self.style = style_for(plan)
         self.size = w, h = plan.output.width, plan.output.height
         self.bounds = (0, 0, plan.source.width, plan.source.height)
         self.regions = {r.id: r for r in plan.regions}
@@ -107,14 +109,19 @@ class Compositor:
             )
         cw, ch = self.cam_size
         self.cy = round(h * 0.616)
-        self.cam_at = left, top = (w - cw) // 2, self.cy - ch // 2
+        edge = round(0.06 * w)
+        left = {"left": edge, "center": (w - cw) // 2, "right": w - cw - edge}[
+            self.style.camera_position
+        ]
+        top = self.cy - ch // 2
+        self.cam_at = left, top
         self.mask = None
         if self.circle:
             mask = Image.new("L", (cw * 3, ch * 3))
             ImageDraw.Draw(mask).ellipse((0, 0, mask.width - 1, mask.height - 1), fill=255)
             self.mask = mask.resize(self.cam_size, Image.Resampling.LANCZOS)
         rim = draw.ellipse if self.circle else draw.rectangle
-        for pad, color in [(round(w * 0.012), GOLD), (round(w * 0.007), "#101226")]:
+        for pad, color in [(round(w * 0.012), self.style.color), (round(w * 0.007), "#101226")]:
             rim((left - pad, top - pad, left + cw + pad - 1, top + ch + pad - 1), fill=color)
 
     def panel_frame(self, src, screen, n):
@@ -128,44 +135,59 @@ class Compositor:
         frame.paste(face, self.cam_at, self.mask)
         draw = ImageDraw.Draw(frame)
         w, h = self.size
-        # Symmetric voice meter beside the inset and a thin RTL progress track.
+        # Side layouts put the meter in the free space opposite the camera.
+        position = self.style.camera_position
         gap = self.cam_size[0] // 2 + round(w * 0.046)
         for k in range(13):
             amp = self.levels[max(n - k, 0)]
             dx = gap + round(k * (w * 0.44 - gap) / 12)
             dy = round(w * (0.003 + 0.042 * amp**2 * (1 - k / 16)))
-            for center in (w // 2 - dx, w // 2 + dx):
+            centers = (w // 2 - dx, w // 2 + dx)
+            if position != "center":
+                left = self.cam_at[0]
+                start, stop = (
+                    (left + self.cam_size[0] + w * 0.05, w * 0.94)
+                    if position == "left"
+                    else (w * 0.06, left - w * 0.05)
+                )
+                centers = (round(start + (stop - start) * k / 12),)
+            for center in centers:
                 draw.line(
                     (center, self.cy - dy, center, self.cy + dy),
-                    fill=("#ffda44", "#deb965", "#b49783", "#9089af", "#7786a2")[k // 3],
+                    fill=("#ffda44", "#deb965", "#b49783", "#9089af", "#7786a2")[k // 3]
+                    if self.style.accent == "gold"
+                    else self.style.color,
                     width=max(2, w // 192),
                 )
         y = round(h * 0.88)
         draw.line((w // 8, y, w * 7 // 8, y), fill="#455371", width=w // 190)
         draw.line(
             (w * 7 // 8 - round(0.75 * w * (n + 1) / len(self.levels)), y, w * 7 // 8, y),
-            fill=GOLD,
+            fill=self.style.color,
             width=w // 190,
         )
         return frame
 
+    def screen_crop(self, zoom, n):
+        target = self.regions[zoom[0].target] if zoom else None
+        return viewport(self.bounds, self.screen_size, zoom, target, n, self.style.zoom_ramp_frames)
+
     def paint(self, src, n):
         active = [e for e in self.events if e[1] <= n < e[2]]
-        zoom = target = title = None
+        zoom = title = None
         for action, start, stop in active:
             if action.type == "blur":
                 box = rect(self.regions[action.target])
                 src.paste(src.crop(box).filter(ImageFilter.GaussianBlur(action.radius_px)), box)
             elif action.type == "zoom":
                 zoom = (action, start, stop)
-                target = self.regions[action.target]
             elif action.type == "title":
                 title = action.text
-        crop = viewport(self.bounds, self.screen_size, zoom, target, n)
+        crop = self.screen_crop(zoom, n)
         screen = src.resize(self.screen_size, Image.Resampling.BICUBIC, box=crop)
         for action, _, _ in active:
             if action.type == "highlight":
-                outline(screen, rect(self.regions[action.target]), crop)
+                outline(screen, rect(self.regions[action.target]), crop, self.style.color)
         frame = self.panel_frame(src, screen, n) if self.panel else screen
         if title:
             layer = self.title(title)

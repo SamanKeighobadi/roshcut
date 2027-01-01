@@ -83,7 +83,8 @@ def srt(groups):
 
 
 class Captions:
-    def __init__(self, words, width, font_path):
+    def __init__(self, words, width, font_path, accent="#FFDA44"):
+        self.accent = accent
         self.groups = []
         self.maxwidth = int(0.85 * width)
         self.size = round(width * 0.059)
@@ -118,7 +119,7 @@ class Captions:
             length = self.advance(w)
             if i == active:
                 d.rounded_rectangle(
-                    (x - length, y - s, x - 1, y + s), radius=s // 2, fill="#FFDA44"
+                    (x - length, y - s, x - 1, y + s), radius=s // 2, fill=self.accent
                 )
             d.text(
                 (x - length // 2, y),

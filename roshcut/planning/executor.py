@@ -19,6 +19,7 @@ from .composite import Compositor
 from .io import load_plan
 from .mix import prepare
 from .schedule import inspect_plan
+from .schema import style_for
 from .subtitles import Subtitles
 
 
@@ -118,6 +119,8 @@ def execute(
     if not source.is_file():
         raise ValueError("Expected a regular local video file")
     plan = load_plan(plan_path)
+    style = style_for(plan)
+    font = style.font_file(font)
     if source_id is not None and source_id != plan.source.id:
         raise ValueError("Source ID does not match the plan")
     streams = media.inspect(source)
@@ -146,7 +149,7 @@ def execute(
         transcript = load_words(words) if words else []
         if transcript and transcript[-1].end > plan.source.frames / FPS + 0.1:
             raise ValueError("Words extend beyond source duration")
-        subtitles = Subtitles(transcript, spans, events, plan.output, font)
+        subtitles = Subtitles(transcript, spans, events, plan.output, font, style.color)
     elif words:
         raise ValueError("The plan disables captions. Omit --words")
     if not has_audio:
@@ -192,7 +195,7 @@ def execute(
 def main(argv):
     p = argparse.ArgumentParser(prog="roshcut render", description=__doc__, allow_abbrev=False)
     p.add_argument("input", type=Path)
-    p.add_argument("--plan", required=True, type=Path, help="Edit Plan 1.0 JSON")
+    p.add_argument("--plan", required=True, type=Path, help="Edit Plan 1.0 or 1.1 JSON")
     p.add_argument("-o", "--output", type=Path, help="New private result directory")
     p.add_argument("--source-id", help="Expected logical ID")
     p.add_argument("--source-sha256", help="Expected SHA-256 of the original media file")

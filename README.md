@@ -10,12 +10,13 @@ Follow the **[phase journal](docs/phases.md)** for the reasoning, evidence and r
 
 | Read or try | Purpose |
 | --- | --- |
-| [Edit Plan 1.0](docs/edit-plan.md) · [JSON Schema](schemas/edit-plan-v1.json) | Understand the eight editing commands, coordinates and validation rules. |
+| [Edit Plan](docs/edit-plan.md) · [1.0 schema](schemas/edit-plan-v1.json) · [1.1 schema](schemas/edit-plan-v1.1.json) | Understand the eight editing commands, coordinates and validation rules. |
 | [Local video analysis](docs/analysis.md) | Find screen changes, camera positions, possible private text and quiet intervals. |
 | [Model adapters](docs/providers.md) | Compare a deterministic mock, a local vision model and the opt-in OpenAI adapter. |
 | [AI Director](docs/director.md) · [Synthetic report](examples/director/desktop.json) | Request evidence, propose several actions, correct conflicts and inspect a draft. |
 | [Render an Edit Plan](docs/render.md) | Run all eight actions locally and verify a synthetic 27-second export. |
 | [Review an edit](docs/review.md) · [Synthetic popup](examples/review/popup.json) | Reproduce a two-frame leak, inspect a correction and verify both encoded views. |
+| [Editing profiles](docs/preferences.md) | Save a template, apply one-time settings and compare two revisions locally. |
 | [Tutorial plan](examples/plans/tutorial.json) · [Talking-head plan](examples/plans/talking-head.json) | Inspect how cuts affect later actions. |
 | [Architecture decisions](docs/decisions/README.md) · [Roadmap](docs/roadmap.md) | See why the system works this way and what remains planned. |
 | [Contributing](CONTRIBUTING.md) | Keep the implementation and documentation in sync. |
@@ -87,6 +88,18 @@ roshcut plan inspect tutorial.roshcut/draft.plan.json
 ```
 
 Open `tutorial.roshcut/director.json` to see which tools ran and why the host stopped. Use `--preview` to inspect possible evidence without contacting any provider. See the [Director guide](docs/director.md) for a local model, an explicit hosted budget and human review requirements.
+
+## Reuse your editing choices
+
+Profiles are optional. Try the mock Director with a saved camera position and a single-job pause setting.
+
+```bash
+roshcut profile create my.profile.json --template tutorial --set camera_position=left --set accent=mint
+roshcut director examples/director/desktop.json --profile my.profile.json --set pacing=keep -o styled.roshcut
+roshcut plan inspect styled.roshcut/draft.plan.json
+```
+
+This draft keeps all 300 frames and the original privacy mask. The host writes the resolved choices to Edit Plan 1.1. The [profile guide](docs/preferences.md) covers corrections, deletion and restyling an existing plan. Without style options, the Director continues to write 1.0 plans.
 
 ## Render a reviewed plan
 

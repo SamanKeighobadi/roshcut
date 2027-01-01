@@ -1,6 +1,6 @@
-# Edit Plan 1.0
+# Edit Plan 1.0 and 1.1
 
-[Architecture](architecture.md) · [Generated JSON Schema](../schemas/edit-plan-v1.json) · [Python models](../roshcut/planning/schema.py)
+[Architecture](architecture.md) · [1.0 schema](../schemas/edit-plan-v1.json) · [1.1 schema](../schemas/edit-plan-v1.1.json) · [Python models](../roshcut/planning/schema.py)
 
 An Edit Plan describes edits for one source. The planning commands validate the document and compute a schedule without opening a recording. [Phase 2.5](render.md) applies that schedule to a local video with `roshcut render`. The existing `roshcut clip.mp4` command still runs Phase 1.
 
@@ -58,14 +58,32 @@ Use the 30 fps editing clock even for a 24 fps recording. Phase 1 calculates the
 
 | Field | Rule |
 | --- | --- |
-| `version` | Required string `"1.0"`. Unknown versions fail. |
+| `version` | Required string `"1.0"` or `"1.1"`. Unknown versions fail. |
 | `source` | Required `id`, positive pixel `width` and `height`, positive `frames`, and `fps` of 30. |
 | `output` | Optional. Defaults to 1080 × 1920 at 30 fps, `captions: "word"` and `clean_audio: true`. Other dimension pairs are 540 × 960 and 720 × 1280. Set both dimensions when overriding. Caption modes are `word`, `plain` and `off`. |
 | `regions` | Up to 128 named, static rectangles. Defaults to an empty list. |
 | `layout` | Defaults to `{"type":"center_crop"}`. The tutorial layout requires declared screen and webcam regions. |
+| `style` | Required in 1.1 and rejected in 1.0. Only display choices are allowed. |
 | `actions` | Required list of up to 1,000 decisions. An empty list keeps all frames. |
 
 Identifiers start with a lowercase ASCII letter and contain at most 64 lowercase letters, digits, underscores or hyphens. Region IDs and action IDs are unique within their own collections. Dimensions, coordinates and frame indices are integers up to 2,147,483,647.
+
+### Style and compatibility
+
+Version 1.1 adds one required object. The eight action types, source geometry, time mapping and validation rules remain unchanged. The following minimal styled plan uses the same source as the 1.0 example.
+
+```json
+{
+  "version": "1.1",
+  "source": {"id": "clip", "width": 1280, "height": 720, "frames": 300, "fps": 30},
+  "actions": [{"type": "cut", "id": "trim", "start_frame": 0, "end_frame": 30}],
+  "style": {"accent": "mint", "font": "auto", "camera_position": "center", "zoom_ramp_frames": 8}
+}
+```
+
+An empty `style` object uses legacy defaults of gold, automatic font selection, center alignment and six ramp frames. [Profile settings](preferences.md#settings) list the supported values. Alignment only affects a facecam layout. The zoom scale belongs to individual actions. The shape stays in the layout. Pacing is resolved into actual cuts. No profile filename or lookup is needed at playback.
+
+Use `roshcut profile apply my.plan.json --template custom -o upgraded.plan.json` to upgrade with unchanged presentation. Older clients reject 1.1. Removing the style would lose display choices. Preserve the original plan for legacy clients. Use `roshcut plan schema --version 1.1` to export the new schema. The command without a version still exports 1.0.
 
 ### Geometry
 

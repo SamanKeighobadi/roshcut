@@ -48,6 +48,14 @@ The [reproduction](review.md#reproduce-a-two-frame-leak) deliberately leaves two
 
 A private screen-recording exercise exposed a distinction between detail and meaning. The reviewer added two transition masks to an unchanged Director draft. On the second encode the matched screen patches no longer triggered the contrast check. Some controls shared the same row as the sensitive label, so a detail warning alone could not establish that private text was readable. A separate human-edited version used wider transition masks, headings and revised framing. Larger regions still needed manual inspection.
 
+## Phase 2.7 · Reuse editing preferences
+
+Framing, color and pacing often repeat across tutorials. Coordinates and privacy decisions depend on the recording. [Profiles](preferences.md) store only reusable settings. The local host applies per-job values ahead of saved fields and template defaults after the Director finishes. Edit Plan 1.1 freezes the resulting presentation. [Decision 009](decisions/009-profile-resolution.md) covers compatibility and the provider boundary.
+
+[Run the example](preferences.md#try-a-profile-offline) to compare a one-time keep-pauses request with the original 277-frame draft. [Tests](../tests/test_profiles.py) move the camera source between two tutorials, preserve protected edits, compare provider requests and delete a profile without changing earlier drafts. The same two-frame exposure used in Phase 2.6 is detected and repaired with the camera moved right and a slower zoom ramp. Re-rendering the original synthetic 1.0 tutorial in the same environment produced a byte-identical MP4.
+
+A separate private trial used a human-selected palette and camera alignment on a previously corrected plan. The new render retained the original subtitles and audio. The comparison command only proposes explicit field differences. It never trains a model or implicitly learns a person's preferences from that trial.
+
 ## Next question
 
-How should an editor save preferences for pacing or framing without weakening mandatory masks? Phase 2.7 will explore inspectable, opt-in profiles. No preferences are saved by the reviewer.
+Can a local editing interface make these decisions easy to inspect before rendering? A useful next test would compare two revisions side by side, show the origin of each setting and surface unresolved privacy warnings.

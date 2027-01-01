@@ -46,7 +46,7 @@ def label(text, width, height, font_path):
 
 
 class Subtitles:
-    def __init__(self, words, spans, events, output, font_path):
+    def __init__(self, words, spans, events, output, font_path, accent="#ffda44"):
         self.width = output.width
         self.font = font_path
         self.mode = output.captions
@@ -71,7 +71,7 @@ class Subtitles:
                     break
                 cursor += 1
             if part:
-                track = Captions(part, self.width, font_path)
+                track = Captions(part, self.width, font_path, accent)
                 for i, group in enumerate(track.groups):
                     self.groups.append(group)
                     self.entries.append((track, i))

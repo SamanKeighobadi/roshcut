@@ -10,8 +10,7 @@ from .frames import decode
 
 
 def views(comp, n, zoom):
-    target = comp.regions[zoom[0].target] if zoom else None
-    crop = viewport(comp.bounds, comp.screen_size, zoom, target, n)
+    crop = comp.screen_crop(zoom, n)
     yield "screen", crop, comp.screen_size, comp.origin if comp.panel else (0, 0), False
     if comp.panel:
         crop = viewport(comp.camera, comp.cam_size, None, None, n)

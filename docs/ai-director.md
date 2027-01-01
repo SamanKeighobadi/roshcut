@@ -106,20 +106,6 @@ The following policies describe the proposed end-to-end loop. The current [local
 
 ## Preferences and feedback
 
-An opt-in profile can remember typography, pacing, caption language, zoom intensity, privacy settings and presenter placement. An illustrative profile is shown below. This is future configuration outside Edit Plan 1.0.
+[Phase 2.7](preferences.md) adds explicit local profiles, templates and correction previews. A profile never enters the provider context. The host checks protected actions and regions, applies typed per-job overrides ahead of stored fields and template defaults, then records concrete presentation and timing choices in Edit Plan 1.1. A custom brief remains an editorial hint. Use a typed override for a hard constraint such as keeping all pauses.
 
-```json
-{
-  "preferred_language": "fa",
-  "caption_font": "Vazirmatn",
-  "caption_color": "#FFDA44",
-  "editing_style": "tech_educational",
-  "zoom_intensity": "medium",
-  "privacy_blur": true,
-  "remove_silence": true,
-  "facecam_position": "bottom_center",
-  "preferred_duration_seconds": 60
-}
-```
-
-Apply privacy and capability constraints first, then the current brief, saved preferences and template defaults. Ask before resolving a genuine conflict. Record explicit corrections as small, inspectable preference changes with consent and deletion controls. A shorter target duration never justifies removing essential context. Reusing an edit for training requires separate permission.
+The operator selects two revisions and can choose to persist their portable differences. No automatic history, model training, credentials, preferred duration or privacy exceptions are stored. Future semantic personalization would require separate evidence and consent.

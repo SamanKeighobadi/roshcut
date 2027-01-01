@@ -26,6 +26,12 @@ The [example report](../examples/director/desktop.json) is a compact synthetic i
 | A silent interval contains an all-zero run | Host excludes the interval from possible cuts. | It stays intact for human review. |
 | A repeated corner inset | Mock selects the measured camera. | The plan requests a screen with a separate circular facecam. |
 
+## Apply local preferences
+
+The default draft uses 1.0. With [profile options](preferences.md), the host applies settings only after the provider's proposal validates. For example, `--set pacing=keep` prevents pause cuts even if the provider chooses them. A profile can change a selected camera's presentation. It cannot supply observations or force an unsupported layout. The final plan uses 1.1. The provider protocol remains `director-v1` because no provider fields changed.
+
+`--preview` lists the local settings separately from the evidence. In a saved run, `director.json` retains provider decisions and the local origin of each resolved preference. Read `draft.plan.json` and `inspection.json` for the actual result.
+
 ## Read a run
 
 | File | Contents |

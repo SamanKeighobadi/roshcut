@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from ..planning import inspect_plan
 from .director import DEFAULT_BRIEF, Limits, direct
 from .evidence import load_analysis
+from .profile_cli import job_args, job_settings
 from .providers import Settings
 from .tools import catalog
 
@@ -53,8 +54,10 @@ def main(argv):
         action="store_true",
         help="Print the brief and possible evidence without making requests",
     )
+    job_args(p)
     args = p.parse_args(argv)
     try:
+        preferences = job_settings(args)
         evidence = catalog(load_analysis(args.report))
         limits = Limits(
             calls=6 if args.max_calls is None else args.max_calls,
@@ -65,6 +68,7 @@ def main(argv):
             print(
                 json.dumps(
                     {
+                        **({"local_preferences": preferences.summary()} if preferences else {}),
                         "brief": args.brief,
                         "limits": limits.model_dump(),
                         "overview": evidence.overview(),
@@ -85,7 +89,9 @@ def main(argv):
         settings = Settings(
             args.provider, args.model, 8080 if args.port is None else args.port, args.allow_remote
         )
-        result = direct(evidence, settings=settings, limits=limits, brief=args.brief)
+        result = direct(
+            evidence, settings=settings, limits=limits, brief=args.brief, preferences=preferences
+        )
         _save(dest, result)
         print(
             f"{result.trace['stop']} after {result.trace['calls']} calls. Review required. {dest}"

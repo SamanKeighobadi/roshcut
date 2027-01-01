@@ -14,3 +14,4 @@ A decision record preserves the reason for a design choice when the implementati
 | [006](006-director-loop.md) | Accepted | Control evidence disclosure, mandatory masks and correction budgets in the Director host. |
 | [007](007-plan-execution.md) | Accepted | Use one schedule for rendering, protect source pixels before copying and mute after cue mixing. |
 | [008](008-local-review.md) | Accepted | Check full-resolution previews locally, allow one additive revision and require human review. |
+| [009](009-profile-resolution.md) | Accepted | Resolve explicit local profiles into Edit Plan 1.1 and preserve protected edits. |
